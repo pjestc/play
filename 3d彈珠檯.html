@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D 太空彈珠檯 - Space Cadet 經典復刻明亮豪華版（純離線版）</title>
+    <style>
+        /* ==========================================================================
+           100% 純離線自包含樣式表（零外部 CDN / 零 Google Fonts 依賴）
+           ========================================================================== */
+        :root {
+            --neon-cyan: #00f5d4;
+            --sunny-yellow: #fee440;
+            --coral-pink: #ff5d8f;
+            --electric-purple: #9b5de5;
+            --sky-blue: #00bbf9;
+            --emerald: #34d399;
+            --font-ui: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-digital: Consolas, "Lucida Console", "Courier New", ui-monospace, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: var(--font-ui);
+            background: radial-gradient(circle at 20% 20%, #3a0ca3 0%, #4361ee 45%, #4cc9f0 100%);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .font-digital {
+            font-family: var(--font-digital);
+            letter-spacing: 0.04em;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 豪華街機外框質感 */
+        .arcade-cabinet {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 3px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.45), inset 0 0 25px rgba(255, 255, 255, 0.25);
+        }
+
+        /* LED 計分板螢幕質感 */
+        .led-panel {
+            background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%);
+            border: 3px solid #38bdf8;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.5), inset 0 0 15px rgba(0, 0, 0, 0.85);
+            border-radius: 16px;
+        }
+
+        /* 街機立體按鈕 */
+        .btn-arcade {
+            border: 2px solid #ffffff;
+            border-radius: 14px;
+            font-family: var(--font-ui);
+            font-weight: 900;
+            cursor: pointer;
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.32), 0 8px 15px rgba(0, 0, 0, 0.22);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-arcade:hover {
+            filter: brightness(1.07);
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32), 0 3px 6px rgba(0, 0, 0, 0.22);
+        }
+
+        /* 頂部控制列 */
+        #deluxe-header {
+            width: 100%;
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            z-index: 20;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #ec4899, #facc15, #22d3ee);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-offline {
+            font-size: 11px;
+            background: #fee440;
+            color: #0f172a;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 900;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: #a5f3fc;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-pure-toggle {
+            background: linear-gradient(90deg, #22d3ee, #3b82f6);
+            color: #090d16;
+            font-size: 13px;
+            padding: 8px 14px;
+        }
+
+        .btn-setup-open {
+            background: linear-gradient(90deg, #fcd34d, #fb923c);
+            color: #090d16;
+            font-size: 13px;
+            padding: 8px 14px;
+        }
+
+        .btn-sound {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.65);
+            font-size: 15px;
+            padding: 8px 12px;
+        }
+
+        /* 純遊戲模式懸浮 HUD */
+        #pure-hud {
+            display: none;
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 30;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+        }
+
+        .pure-hud-stats {
+            pointer-events: auto;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(34, 211, 238, 0.85);
+            border-radius: 16px;
+            padding: 8px 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .pure-player-tag {
+            background: #ec4899;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+
+        .pure-score-val {
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: #fde047;
+        }
+
+        .pure-balls-val {
+            font-size: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .pure-timer-val {
+            font-size: 1rem;
+            font-weight: 900;
+            color: #6ee7b7;
+            background: rgba(30, 41, 59, 0.95);
+            padding: 3px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(52, 211, 153, 0.55);
+        }
+
+        .pure-hud-controls {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-deluxe-back {
+            background: linear-gradient(90deg, #fde047, #ec4899);
+            color: #090d16;
+            font-size: 13px;
+            padding: 8px 14px;
+        }
+
+        /* 主遊戲三欄佈局 */
+        #main-layout {
+            flex: 1;
+            width: 100%;
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 4px 16px 12px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        /* 左右豪華側邊欄（大螢幕顯示） */
+        .deluxe-sidebar {
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 300px;
+            height: 100%;
+            max-height: 820px;
+            border-radius: 26px;
+            padding: 18px;
+            gap: 14px;
+        }
+
+        @media (min-width: 1024px) {
+            #main-layout {
+                flex-direction: row;
+                gap: 20px;
+            }
+            .deluxe-sidebar {
+                display: flex;
+            }
+            #mobile-deluxe-bar,
+            #mobile-launch-bar {
+                display: none !important;
+            }
+        }
+
+        @media (min-width: 1440px) {
+            .deluxe-sidebar {
+                width: 330px;
+            }
+        }
+
+        /* 手機與平板緊湊狀態列 */
+        #mobile-deluxe-bar {
+            display: flex;
+            width: 100%;
+            max-width: 540px;
+            border-radius: 16px;
+            padding: 7px 14px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .mob-badge-p {
+            background: #facc15;
+            color: #0f172a;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+
+        .mob-score-text {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #67e8f9;
+        }
+
+        .mob-mult-badge {
+            background: #ec4899;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .mob-timer-box {
+            font-weight: 900;
+            color: #6ee7b7;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 3px 9px;
+            border-radius: 8px;
+            border: 1px solid rgba(52, 211, 153, 0.5);
+        }
+
+        /* 畫布容器與圓角 */
+        #canvas-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+            min-height: 0;
+        }
+
+        canvas {
+            border-radius: 24px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.55), 0 0 0 4px #ffffff, 0 0 25px rgba(0, 245, 212, 0.6);
+            background: #101935;
+            touch-action: none;
+        }
+
+        /* 觸控提示浮水印 */
+        #touch-overlay-hints {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+            max-width: 520px;
+            margin: 0 auto;
+            opacity: 0.9;
+            transition: opacity 0.7s ease;
+        }
+
+        .hint-top-pill {
+            text-align: center;
+            margin-top: 38px;
+        }
+        .hint-top-pill span {
+            background: rgba(15, 23, 42, 0.78);
+            color: #a5f3fc;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(34, 211, 238, 0.45);
+        }
+
+        .hint-bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 18px;
+            padding: 0 8px;
+            gap: 8px;
+        }
+
+        .hint-card {
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 14px;
+            padding: 7px 11px;
+            text-align: center;
+        }
+
+        /* 側欄內部元件 */
+        .panel-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            color: #38bdf8;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .active-player-title {
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: #fde047;
+            letter-spacing: 0.04em;
+            animation: pulseGlow 2s infinite;
+        }
+
+        .mode-pill {
+            margin-top: 6px;
+            display: inline-block;
+            font-size: 11px;
+            background: rgba(147, 51, 234, 0.85);
+            border: 1px solid #d8b4fe;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .timer-big {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #34d399;
+            text-shadow: 0 0 12px rgba(52, 211, 153, 0.7);
+            margin: 2px 0 8px 0;
+        }
+
+        .timer-danger {
+            color: #fb7185 !important;
+            text-shadow: 0 0 14px rgba(251, 113, 133, 0.85) !important;
+            animation: pulseOpacity 0.8s infinite;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #475569;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #34d399, #fde047, #ec4899);
+            transition: width 0.3s ease;
+        }
+
+        .mission-box {
+            background: rgba(15, 23, 42, 0.62);
+            border-radius: 18px;
+            padding: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .abc-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 10px 0 14px 0;
+        }
+
+        .abc-lamp {
+            padding: 8px 0;
+            border-radius: 12px;
+            background: #1e293b;
+            border: 2px solid #475569;
+            font-weight: 900;
+            font-size: 1.1rem;
+            text-align: center;
+            color: #94a3b8;
+            transition: all 0.2s ease;
+        }
+
+        .abc-lamp.lit {
+            background: linear-gradient(180deg, #fde047, #f59e0b);
+            border-color: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 0 16px #fee440;
+            transform: scale(1.05);
+        }
+
+        .bonus-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 7px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .eq-container {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 6px;
+            height: 36px;
+        }
+
+        .eq-bar {
+            width: 8px;
+            border-radius: 4px 4px 0 0;
+            transition: height 0.1s ease;
+        }
+
+        .score-big {
+            font-size: 2.1rem;
+            font-weight: 900;
+            color: #fde047;
+            text-align: right;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .balls-row {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .scoreboard-box {
+            background: rgba(15, 23, 42, 0.62);
+            border-radius: 18px;
+            padding: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #scoreboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .sb-card {
+            padding: 9px 11px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+        }
+
+        .sb-card.active {
+            background: linear-gradient(90deg, rgba(6, 182, 212, 0.32), rgba(168, 85, 247, 0.32));
+            border-color: #67e8f9;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .controls-guide {
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        kbd {
+            background: #1e293b;
+            padding: 1px 6px;
+            border-radius: 5px;
+            border: 1px solid #475569;
+            font-family: var(--font-digital);
+            font-size: 11px;
+        }
+
+        .btn-plunger {
+            width: 100%;
+            margin-top: 8px;
+            padding: 10px;
+            background: linear-gradient(90deg, #ec4899, #f43f5e, #facc15);
+            color: #ffffff;
+            font-size: 14px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+        }
+
+        /* 手機與平板底部觸控發射條 */
+        #mobile-launch-bar {
+            width: 100%;
+            padding: 0 12px 8px 12px;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-mobile-launch {
+            width: 100%;
+            max-width: 520px;
+            padding: 10px 14px;
+            background: linear-gradient(90deg, #ec4899, #a855f7, #22d3ee);
+            color: #ffffff;
+            font-size: 13px;
+        }
+
+        /* 純遊戲版模式覆寫 */
+        body.pure-mode #deluxe-sidebar-left,
+        body.pure-mode #deluxe-sidebar-right,
+        body.pure-mode #deluxe-header,
+        body.pure-mode #mobile-deluxe-bar {
+            display: none !important;
+        }
+
+        body.pure-mode #main-layout {
+            padding: 6px !important;
+            gap: 0 !important;
+        }
+
+        body.pure-mode #pure-hud {
+            display: flex !important;
+        }
+
+        /* 彈跳視窗（Modal） */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(9, 13, 22, 0.84);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, rgba(49, 46, 129, 0.96), rgba(15, 23, 42, 0.98));
+            max-width: 440px;
+            width: 100%;
+            border-radius: 26px;
+            padding: 24px;
+            text-align: center;
+            border: 4px solid #67e8f9;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 10px auto;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #fde047, #ec4899, #22d3ee);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            border: 2px solid #ffffff;
+        }
+
+        .count-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 8px 0 14px 0;
+        }
+
+        .player-count-btn {
+            padding: 10px 0;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.4);
+            color: #ffffff;
+        }
+
+        .player-count-btn.selected {
+            background: #22d3ee;
+            border-color: #ffffff;
+            color: #090d16;
+        }
+
+        .player-names-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .player-name-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid rgba(56, 189, 248, 0.5);
+            border-radius: 10px;
+            padding: 7px 10px;
+            color: #fde047;
+            font-family: var(--font-ui);
+            font-weight: 800;
+            font-size: 13px;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .player-name-input:focus {
+            border-color: #fde047;
+        }
+
+        .rules-box {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            color: #e2e8f0;
+            margin-bottom: 18px;
+            line-height: 1.6;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-start-big {
+            width: 100%;
+            padding: 14px;
+            font-size: 17px;
+            background: linear-gradient(90deg, #fde047, #fbbf24, #ec4899);
+            color: #090d16;
+        }
+
+        .rank-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            margin-bottom: 8px;
+        }
+
+        .rank-row.first {
+            background: linear-gradient(90deg, rgba(250, 204, 21, 0.32), rgba(245, 158, 11, 0.2));
+            border-color: #fde047;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 6px #fee440); }
+            50% { filter: drop-shadow(0 0 18px #ff5d8f); }
+        }
+
+        @keyframes pulseOpacity {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部控制列（豪華模式顯示） -->
+    <header id="deluxe-header">
+        <div class="brand-group">
+            <div class="brand-logo">🚀</div>
+            <div>
+                <div class="brand-title">
+                    <span>SPACE CADET 3D</span>
+                    <span class="badge-offline">100% 離線豪華版</span>
+                </div>
+                <div class="brand-sub">經典太空彈珠檯 • 支援 32 吋螢幕 / 平板 / 手機自適應</div>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button onclick="togglePureMode()" class="btn-arcade btn-pure-toggle">
+                <span>🖥️</span>
+                <span>純遊戲版彈珠台</span>
+            </button>
+            <button onclick="openSetupModal()" class="btn-arcade btn-setup-open">
+                <span>👥</span>
+                <span>人數/重開</span>
+            </button>
+            <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-arcade btn-sound" title="切換音效">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- 純遊戲版彈珠台：懸浮極簡 HUD -->
+    <div id="pure-hud">
+        <div class="pure-hud-stats">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span class="pure-player-tag" id="pure-player-badge">玩家1</span>
+                <span class="font-digital pure-score-val" id="pure-score">0</span>
+            </div>
+            <div class="pure-balls-val" id="pure-balls">🔮🔮🔮</div>
+            <div class="font-digital pure-timer-val" id="pure-timer">05:00</div>
+        </div>
+
+        <div class="pure-hud-controls">
+            <button onclick="toggleSound()" id="pure-sound-btn" class="btn-arcade btn-sound">🔊</button>
+            <button onclick="togglePureMode()" class="btn-arcade btn-deluxe-back">
+                <span>✨</span>
+                <span>豪華介面</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 主遊戲三欄佈局 -->
+    <main id="main-layout">
+
+        <!-- 左側豪華儀表板（大螢幕顯示） -->
+        <aside id="deluxe-sidebar-left" class="arcade-cabinet deluxe-sidebar">
+            <div class="led-panel" style="padding:14px;text-align:center;">
+                <div class="panel-label">ACTIVE PLAYER</div>
+                <div id="deluxe-player-name" class="active-player-title">玩家 1</div>
+                <div id="deluxe-mode-tag" class="mode-pill">單人挑戰模式</div>
+            </div>
+
+            <div class="led-panel" style="padding:14px;text-align:center;">
+                <div style="font-size:12px;font-weight:800;color:#f472b6;margin-bottom:2px;">
+                    ⏱️ 回合剩餘時間 (限時 5 分鐘)
+                </div>
+                <div id="deluxe-timer" class="font-digital timer-big">05:00</div>
+                <div class="progress-track">
+                    <div id="timer-progress-bar" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#67e8f9;">
+                        <span>🛸 太空任務燈號</span>
+                        <span id="multiplier-badge" class="font-digital" style="background:#facc15;color:#0f172a;padding:2px 8px;border-radius:6px;">1X 倍率</span>
+                    </div>
+                    <div class="abc-grid">
+                        <div id="lamp-A" class="font-digital abc-lamp">A</div>
+                        <div id="lamp-B" class="font-digital abc-lamp">B</div>
+                        <div id="lamp-C" class="font-digital abc-lamp">C</div>
+                    </div>
+                    <div class="bonus-row">
+                        <span>🌀 蟲洞傳送獎勵</span>
+                        <span class="font-digital" style="color:#fde047;font-weight:900;">+5,000</span>
+                    </div>
+                    <div class="bonus-row">
+                        <span>⚡ 能量保險桿</span>
+                        <span class="font-digital" style="color:#67e8f9;font-weight:900;">+1,000</span>
+                    </div>
+                    <div class="bonus-row">
+                        <span>🎯 全部標靶擊倒</span>
+                        <span class="font-digital" style="color:#f9a8d4;font-weight:900;">+10,000</span>
+                    </div>
+                </div>
+
+                <div class="eq-container" id="visualizer-bars">
+                    <div class="eq-bar" style="background:#22d3ee;height:12px;"></div>
+                    <div class="eq-bar" style="background:#f472b6;height:22px;"></div>
+                    <div class="eq-bar" style="background:#fde047;height:15px;"></div>
+                    <div class="eq-bar" style="background:#c084fc;height:26px;"></div>
+                    <div class="eq-bar" style="background:#34d399;height:18px;"></div>
+                    <div class="eq-bar" style="background:#22d3ee;height:28px;"></div>
+                    <div class="eq-bar" style="background:#f472b6;height:14px;"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 手機與平板專用的緊湊型頂部狀態條 -->
+        <div id="mobile-deluxe-bar" class="arcade-cabinet">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span id="mob-player-name" class="mob-badge-p">玩家1</span>
+                <span id="mob-score" class="font-digital mob-score-text">0</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <span id="mob-balls" style="letter-spacing:2px;">🔮🔮🔮</span>
+                <span id="mob-multiplier" class="font-digital mob-mult-badge">1X</span>
+            </div>
+            <div id="mob-timer" class="font-digital mob-timer-box">05:00</div>
+        </div>
+
+        <!-- 中央核心彈珠檯畫布區 -->
+        <div id="canvas-wrapper">
+            <canvas id="pinballCanvas"></canvas>
+
+            <!-- 觸控與快捷操作浮水印提示 -->
+            <div id="touch-overlay-hints">
+                <div class="hint-top-pill">
+                    <span>點擊左右螢幕控制擋板 • 長按發射彈珠</span>
+                </div>
+                <div class="hint-bottom-row">
+                    <div class="hint-card">
+                        <div style="font-size:12px;font-weight:900;color:#fde047;">◀ 左擋板</div>
+                        <div style="font-size:10px;color:rgba(255,255,255,0.85);">Z / ← / 點左半邊</div>
+                    </div>
+                    <div class="hint-card">
+                        <div style="font-size:12px;font-weight:900;color:#f9a8d4;">右擋板 / 發射 ▶</div>
+                        <div style="font-size:10px;color:rgba(255,255,255,0.85);">/ / → / 空白鍵長按</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側豪華計分板與排行榜（大螢幕顯示） -->
+        <aside id="deluxe-sidebar-right" class="arcade-cabinet deluxe-sidebar">
+            <div class="led-panel" style="padding:14px;">
+                <div class="panel-label">CURRENT SCORE</div>
+                <div id="deluxe-score" class="font-digital score-big">0</div>
+                <div class="balls-row">
+                    <span style="font-weight:700;">剩餘彈珠 (3顆/人)</span>
+                    <div id="deluxe-balls" style="display:flex;gap:6px;font-size:18px;">
+                        <span>🔮</span><span>🔮</span><span>🔮</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="scoreboard-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#fde047;margin-bottom:10px;">
+                    <span>🏆 玩家積分戰況</span>
+                    <span style="font-size:11px;color:#67e8f9;">HIGH SCORE</span>
+                </div>
+                <div id="scoreboard-list"></div>
+            </div>
+
+            <div class="controls-guide">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;color:#fef08a;margin-bottom:4px;">
+                    <span>🎮 操控指南</span>
+                    <span style="font-size:10px;background:rgba(255,255,255,0.2);padding:1px 6px;border-radius:6px;">支援多點觸控</span>
+                </div>
+                <div>
+                    • <b>左/右擋板</b>：<kbd>Z</kbd> / <kbd>/</kbd> 或 <kbd>←</kbd> <kbd>→</kbd><br>
+                    • <b>蓄力發射</b>：長按 <kbd>空白鍵</kbd> 或下方按鈕
+                </div>
+                <button id="plunger-hold-btn"
+                    onmousedown="startPlungerCharge()" onmouseup="releasePlunger()" onmouseleave="releasePlunger()"
+                    ontouchstart="startPlungerCharge(event)" ontouchend="releasePlunger(event)"
+                    class="btn-arcade btn-plunger">
+                    🚀 長按蓄力發射彈珠
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 手機與平板底部觸控發射條 -->
+    <div id="mobile-launch-bar">
+        <button
+            onmousedown="startPlungerCharge()" onmouseup="releasePlunger()" onmouseleave="releasePlunger()"
+            ontouchstart="startPlungerCharge(event)" ontouchend="releasePlunger(event)"
+            class="btn-arcade btn-mobile-launch">
+            <span>🚀</span>
+            <span>長按此處蓄力發射（左/右螢幕控制擋板）</span>
+        </button>
+    </div>
+
+    <!-- ==========================================
+         彈跳視窗 1：遊戲模式與人數/名稱設定（開局設定）
+         ========================================== -->
+    <div id="setup-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-icon">🪐</div>
+            <h2 style="font-size:1.6rem;font-weight:900;margin-bottom:4px;">3D 太空彈珠檯</h2>
+            <p style="color:#67e8f9;font-size:13px;font-weight:700;margin-bottom:14px;">每人 3 顆彈珠 或 限時 5 分鐘，先到者換下一位！</p>
+
+            <div style="text-align:left;">
+                <label style="display:block;font-size:12px;font-weight:900;color:#fde047;margin-bottom:4px;">選擇遊玩人數（1～4人輪替派對模式）</label>
+                <div class="count-grid" id="player-count-selector">
+                    <button onclick="selectPlayerCount(1)" data-count="1" class="btn-arcade player-count-btn selected">1 人</button>
+                    <button onclick="selectPlayerCount(2)" data-count="2" class="btn-arcade player-count-btn">2 人</button>
+                    <button onclick="selectPlayerCount(3)" data-count="3" class="btn-arcade player-count-btn">3 人</button>
+                    <button onclick="selectPlayerCount(4)" data-count="4" class="btn-arcade player-count-btn">4 人</button>
+                </div>
+
+                <label style="display:block;font-size:12px;font-weight:900;color:#a5f3fc;margin-bottom:6px;">玩家名稱設定（可直接修改）</label>
+                <div class="player-names-grid" id="player-names-inputs">
+                    <input type="text" id="input-p1" class="player-name-input" value="玩家1" maxlength="10">
+                    <input type="text" id="input-p2" class="player-name-input hidden" value="玩家2" maxlength="10">
+                    <input type="text" id="input-p3" class="player-name-input hidden" value="玩家3" maxlength="10">
+                    <input type="text" id="input-p4" class="player-name-input hidden" value="玩家4" maxlength="10">
+                </div>
+            </div>
+
+            <div class="rules-box">
+                <div style="font-weight:900;color:#fde047;margin-bottom:2px;">📋 遊戲規則與純離線特色：</div>
+                <div>1. 每位玩家擁有 <b>3 顆彈珠</b> 與 <b>5 分鐘（05:00）</b> 倒數計時。</div>
+                <div>2. 彈珠全數掉落 <b>或</b> 5 分鐘時間歸零，立即結算並換下一位玩家！</div>
+                <div>3. 100% 離線內建物理引擎與合成音效，支援多點觸控與大螢幕。</div>
+            </div>
+
+            <button onclick="startNewGame()" class="btn-arcade btn-start-big">
+                🚀 開始太空任務！
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         彈跳視窗 2：回合結束 / 換下一位遊戲者交接畫面
+         ========================================== -->
+    <div id="turn-over-modal" class="modal-backdrop hidden">
+        <div class="modal-card" style="border-color:#fde047;">
+            <div id="turn-end-reason" style="display:inline-block;background:#ec4899;color:#ffffff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;margin-bottom:8px;">
+                彈珠已用盡！
+            </div>
+            <h2 id="turn-end-title" style="font-size:1.6rem;font-weight:900;margin-bottom:4px;">玩家1 回合結束</h2>
+            <p style="color:#67e8f9;font-size:13px;margin-bottom:12px;">本回合最終得分</p>
+
+            <div class="led-panel" style="padding:16px;margin-bottom:16px;">
+                <div id="turn-end-score" class="font-digital" style="font-size:2.6rem;font-weight:900;color:#fde047;">0</div>
+            </div>
+
+            <div id="next-player-box" style="background:rgba(255,255,255,0.14);border:2px solid rgba(34,211,238,0.6);border-radius:16px;padding:14px;margin-bottom:18px;">
+                <div style="font-size:12px;color:#a5f3fc;font-weight:700;">請將設備交給下一位挑戰者</div>
+                <div id="next-player-name" style="font-size:1.45rem;font-weight:900;color:#6ee7b7;margin:6px 0;">
+                    👉 玩家2 準備上場！
+                </div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.8);">將重置 3 顆彈珠與 05:00 計時器</div>
+            </div>
+
+            <button onclick="proceedToNextTurn()" id="next-turn-btn" class="btn-arcade btn-start-big" style="background:linear-gradient(90deg,#34d399,#22d3ee);">
+                換下一位遊戲者開始 ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         彈跳視窗 3：全體玩家結束最終頒獎台排行榜
+         ========================================== -->
+    <div id="final-leaderboard-modal" class="modal-backdrop hidden">
+        <div class="modal-card" style="border-color:#facc15;">
+            <div style="font-size:46px;margin-bottom:4px;">🏆</div>
+            <h2 style="font-size:1.65rem;font-weight:900;color:#fde047;margin-bottom:4px;">太空英雄頒獎台</h2>
+            <p style="color:#a5f3fc;font-size:13px;margin-bottom:16px;">所有挑戰者已完成回合！</p>
+
+            <div id="final-ranking-list" style="margin-bottom:18px;text-align:left;"></div>
+
+            <button onclick="openSetupModal()" class="btn-arcade btn-start-big">
+                🔄 再來一局
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. Web Audio API 純離線復古街機合成音效引擎 (免外部音效檔)
+         * ============================================================================
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            triggerVisualizer() {
+                const bars = document.querySelectorAll('#visualizer-bars .eq-bar');
+                bars.forEach(bar => {
+                    const h = Math.floor(Math.random() * 24) + 6;
+                    bar.style.height = `${h}px`;
+                });
+            }
+
+            playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                this.triggerVisualizer();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+                }
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playFlipper() {
+                this.playTone(220, 'triangle', 0.09, 0.2, 480);
+            }
+
+            playBumper() {
+                this.playTone(520, 'sine', 0.14, 0.25, 880);
+                setTimeout(() => this.playTone(780, 'square', 0.08, 0.1), 30);
+            }
+
+            playSlingshot() {
+                this.playTone(340, 'sawtooth', 0.1, 0.15, 620);
+            }
+
+            playLaunch(power) {
+                const base = 180 + power * 300;
+                this.playTone(base, 'sawtooth', 0.35, 0.22, base * 2.4);
+            }
+
+            playWormhole() {
+                this.playTone(300, 'sine', 0.45, 0.22, 1200);
+                setTimeout(() => this.playTone(1200, 'triangle', 0.35, 0.2, 400), 180);
+            }
+
+            playTarget() {
+                this.playTone(660, 'square', 0.12, 0.15, 990);
+            }
+
+            playMultiplierUp() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, idx) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.18, 0.2), idx * 75);
+                });
+            }
+
+            playBallLost() {
+                this.playTone(320, 'sawtooth', 0.4, 0.2, 95);
+            }
+
+            playTurnEnd() {
+                const notes = [440, 392, 349.23, 261.63];
+                notes.forEach((n, idx) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.2), idx * 120);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        function toggleSound() {
+            sound.enabled = !sound.enabled;
+            const icon = sound.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-toggle-btn').textContent = icon;
+            document.getElementById('pure-sound-btn').textContent = icon;
+            if (sound.enabled) sound.playTarget();
+        }
+
+        /**
+         * ============================================================================
+         * 2. 遊戲狀態管理（多人輪替、3顆彈珠、5分鐘倒數、純遊戲模式切換）
+         * ============================================================================
+         */
+        const TURN_DURATION_SECONDS = 300; // 5 分鐘 = 300 秒
+        const BALLS_PER_PLAYER = 3;
+
+        let safeHighScore = 25000;
+        try {
+            const stored = localStorage.getItem('spaceCadetHighScoreOffline');
+            if (stored) safeHighScore = parseInt(stored, 10) || 25000;
+        } catch (e) {}
+
+        const gameState = {
+            selectedPlayerCount: 1,
+            players: [],
+            currentPlayerIndex: 0,
+            ballsRemaining: BALLS_PER_PLAYER,
+            timeRemaining: TURN_DURATION_SECONDS,
+            multiplier: 1,
+            lamps: { A: false, B: false, C: false },
+            isPlaying: false,
+            isPureMode: false,
+            timerInterval: null,
+            highScore: safeHighScore
+        };
+
+        // 切換「豪華介面」與「純遊戲版彈珠台」
+        function togglePureMode() {
+            gameState.isPureMode = !gameState.isPureMode;
+            document.body.classList.toggle('pure-mode', gameState.isPureMode);
+            requestAnimationFrame(() => {
+                resizeCanvas();
+            });
+        }
+
+        // 開局人數選擇與玩家名稱欄位顯示
+        function selectPlayerCount(count) {
+            gameState.selectedPlayerCount = count;
+            document.querySelectorAll('.player-count-btn').forEach(btn => {
+                const btnCount = parseInt(btn.getAttribute('data-count'), 10);
+                btn.classList.toggle('selected', btnCount === count);
+            });
+            for (let i = 1; i <= 4; i++) {
+                const inputEl = document.getElementById(`input-p${i}`);
+                if (inputEl) {
+                    inputEl.classList.toggle('hidden', i > count);
+                }
+            }
+            sound.playTarget();
+        }
+
+        function openSetupModal() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            document.getElementById('final-leaderboard-modal').classList.add('hidden');
+            document.getElementById('turn-over-modal').classList.add('hidden');
+            document.getElementById('setup-modal').classList.remove('hidden');
+        }
+
+        // 初始化新遊戲
+        function startNewGame() {
+            sound.init();
+            sound.playMultiplierUp();
+
+            gameState.players = [];
+            for (let i = 1; i <= gameState.selectedPlayerCount; i++) {
+                const rawName = (document.getElementById(`input-p${i}`).value || '').trim();
+                gameState.players.push({
+                    name: rawName || `玩家${i}`,
+                    score: 0,
+                    finished: false
+                });
+            }
+
+            gameState.currentPlayerIndex = 0;
+            document.getElementById('setup-modal').classList.add('hidden');
+
+            const hintOverlay = document.getElementById('touch-overlay-hints');
+            hintOverlay.style.opacity = '0.9';
+            setTimeout(() => {
+                hintOverlay.style.opacity = '0';
+            }, 5500);
+
+            startPlayerTurn(0);
+        }
+
+        // 開始指定玩家的回合（重置 3 顆彈珠與 5 分鐘計時器）
+        function startPlayerTurn(playerIdx) {
+            gameState.currentPlayerIndex = playerIdx;
+            gameState.ballsRemaining = BALLS_PER_PLAYER;
+            gameState.timeRemaining = TURN_DURATION_SECONDS;
+            gameState.multiplier = 1;
+            gameState.lamps = { A: false, B: false, C: false };
+            gameState.isPlaying = true;
+
+            resetTableTargets();
+            spawnBallInLane();
+            updateAllHUD();
+
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                if (!gameState.isPlaying) return;
+                gameState.timeRemaining--;
+                updateTimerHUD();
+
+                if (gameState.timeRemaining <= 0) {
+                    endCurrentPlayerTurn('⏱️ 5 分鐘時間到！');
+                }
+            }, 1000);
+        }
+
+        // 結束當前玩家回合
+        function endCurrentPlayerTurn(reasonText) {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            sound.playTurnEnd();
+
+            const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+            currentPlayer.finished = true;
+
+            if (currentPlayer.score > gameState.highScore) {
+                gameState.highScore = currentPlayer.score;
+                try {
+                    localStorage.setItem('spaceCadetHighScoreOffline', gameState.highScore.toString());
+                } catch (e) {}
+            }
+
+            updateAllHUD();
+
+            const nextIdx = gameState.currentPlayerIndex + 1;
+            const hasNextPlayer = nextIdx < gameState.players.length;
+
+            document.getElementById('turn-end-reason').textContent = reasonText;
+            document.getElementById('turn-end-title').textContent = `${currentPlayer.name} 回合結束`;
+            document.getElementById('turn-end-score').textContent = currentPlayer.score.toLocaleString();
+
+            const nextBox = document.getElementById('next-player-box');
+            const nextBtn = document.getElementById('next-turn-btn');
+
+            if (hasNextPlayer) {
+                const nextPlayer = gameState.players[nextIdx];
+                nextBox.classList.remove('hidden');
+                document.getElementById('next-player-name').textContent = `👉 ${nextPlayer.name} 準備上場！`;
+                nextBtn.textContent = `換 ${nextPlayer.name} 開始遊戲 ▶`;
+            } else {
+                nextBox.classList.add('hidden');
+                nextBtn.textContent = `🏆 查看最終頒獎台`;
+            }
+
+            document.getElementById('turn-over-modal').classList.remove('hidden');
+        }
+
+        function proceedToNextTurn() {
+            document.getElementById('turn-over-modal').classList.add('hidden');
+            const nextIdx = gameState.currentPlayerIndex + 1;
+            if (nextIdx < gameState.players.length) {
+                sound.playMultiplierUp();
+                startPlayerTurn(nextIdx);
+            } else {
+                showFinalLeaderboard();
+            }
+        }
+
+        function showFinalLeaderboard() {
+            const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+            const listEl = document.getElementById('final-ranking-list');
+            listEl.innerHTML = '';
+
+            const medals = ['🥇', '🥈', '🥉', '🎖️'];
+            const rankLabels = ['冠軍', '亞軍', '季軍', '殿軍'];
+            sorted.forEach((p, idx) => {
+                const row = document.createElement('div');
+                row.className = `rank-row ${idx === 0 ? 'first' : ''}`;
+                row.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span style="font-size:26px;">${medals[idx] || '🏅'}</span>
+                        <div>
+                            <div style="font-weight:900;color:#ffffff;font-size:15px;">${p.name}</div>
+                            <div style="font-size:11px;color:#67e8f9;">第 ${idx + 1} 名 • ${rankLabels[idx] || '優勝'}</div>
+                        </div>
+                    </div>
+                    <div class="font-digital" style="font-size:1.35rem;font-weight:900;color:#fde047;">
+                        ${p.score.toLocaleString()}
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+
+            document.getElementById('final-leaderboard-modal').classList.remove('hidden');
+        }
+
+        function addScore(basePoints, x, y, color = '#fee440') {
+            if (!gameState.isPlaying) return;
+            const gained = basePoints * gameState.multiplier;
+            const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+            currentPlayer.score += gained;
+
+            if (currentPlayer.score > gameState.highScore) {
+                gameState.highScore = currentPlayer.score;
+            }
+
+            floatingTexts.push({
+                text: `+${gained.toLocaleString()}`,
+                x: x,
+                y: y,
+                vy: -1.6,
+                alpha: 1.0,
+                color: color
+            });
+
+            updateAllHUD();
+        }
+
+        function updateAllHUD() {
+            const player = gameState.players[gameState.currentPlayerIndex] || { name: '玩家1', score: 0 };
+            const formattedScore = player.score.toLocaleString();
+
+            document.getElementById('deluxe-player-name').textContent = player.name;
+            document.getElementById('mob-player-name').textContent = player.name;
+            document.getElementById('pure-player-badge').textContent = player.name;
+            document.getElementById('deluxe-mode-tag').textContent =
+                gameState.players.length > 1 ? `多人輪替 (${gameState.players.length}人派對)` : '單人挑戰模式';
+
+            document.getElementById('deluxe-score').textContent = formattedScore;
+            document.getElementById('mob-score').textContent = formattedScore;
+            document.getElementById('pure-score').textContent = formattedScore;
+
+            let ballsHtml = '';
+            let pureBallsText = '';
+            for (let i = 0; i < BALLS_PER_PLAYER; i++) {
+                if (i < gameState.ballsRemaining) {
+                    ballsHtml += '<span>🔮</span>';
+                    pureBallsText += '🔮';
+                } else {
+                    ballsHtml += '<span style="opacity:0.25;">⚫</span>';
+                    pureBallsText += '⚫';
+                }
+            }
+            document.getElementById('deluxe-balls').innerHTML = ballsHtml;
+            document.getElementById('mob-balls').textContent = pureBallsText;
+            document.getElementById('pure-balls').textContent = pureBallsText;
+
+            document.getElementById('multiplier-badge').textContent = `${gameState.multiplier}X 倍率`;
+            document.getElementById('mob-multiplier').textContent = `${gameState.multiplier}X`;
+
+            ['A', 'B', 'C'].forEach(letter => {
+                const lampEl = document.getElementById(`lamp-${letter}`);
+                lampEl.classList.toggle('lit', !!gameState.lamps[letter]);
+            });
+
+            const sbList = document.getElementById('scoreboard-list');
+            sbList.innerHTML = '';
+            gameState.players.forEach((p, idx) => {
+                const isCurrent = idx === gameState.currentPlayerIndex;
+                const card = document.createElement('div');
+                card.className = `sb-card ${isCurrent ? 'active' : ''}`;
+                card.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="width:9px;height:9px;border-radius:50%;background:${isCurrent ? '#34d399' : (p.finished ? '#64748b' : '#facc15')};"></span>
+                        <span style="font-weight:800;color:${isCurrent ? '#ffffff' : '#cbd5e1'};">${p.name}</span>
+                    </div>
+                    <span class="font-digital" style="font-size:13px;font-weight:900;color:${isCurrent ? '#fde047' : '#a5f3fc'};">${p.score.toLocaleString()}</span>
+                `;
+                sbList.appendChild(card);
+            });
+
+            const hiCard = document.createElement('div');
+            hiCard.className = 'sb-card';
+            hiCard.style.background = 'rgba(251, 191, 36, 0.16)';
+            hiCard.style.borderColor = 'rgba(252, 211, 77, 0.45)';
+            hiCard.style.marginTop = '4px';
+            hiCard.innerHTML = `
+                <span style="font-weight:800;color:#fcd34d;">👑 歷史最高</span>
+                <span class="font-digital" style="font-size:13px;font-weight:900;color:#fef08a;">${gameState.highScore.toLocaleString()}</span>
+            `;
+            sbList.appendChild(hiCard);
+
+            updateTimerHUD();
+        }
+
+        function updateTimerHUD() {
+            const mins = Math.floor(gameState.timeRemaining / 60);
+            const secs = gameState.timeRemaining % 60;
+            const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            const deluxeTimer = document.getElementById('deluxe-timer');
+            const mobTimer = document.getElementById('mob-timer');
+            const pureTimer = document.getElementById('pure-timer');
+            const progressBar = document.getElementById('timer-progress-bar');
+
+            deluxeTimer.textContent = timeStr;
+            mobTimer.textContent = timeStr;
+            pureTimer.textContent = timeStr;
+
+            const pct = Math.max(0, (gameState.timeRemaining / TURN_DURATION_SECONDS) * 100);
+            progressBar.style.width = `${pct}%`;
+
+            deluxeTimer.classList.toggle('timer-danger', gameState.timeRemaining <= 30);
+        }
+
+        /**
+         * ============================================================================
+         * 3. 2.5D 太空彈珠檯物理引擎與桌面機關配置（邏輯座標系 560 x 980）
+         * ============================================================================
+         */
+        const canvas = document.getElementById('pinballCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const TABLE_W = 560;
+        const TABLE_H = 980;
+
+        // 彈珠物理實體（半徑 12px，直徑 24px）
+        const ball = {
+            x: 528,
+            y: 810,
+            vx: 0,
+            vy: 0,
+            radius: 12,
+            inLaunchLane: true,
+            trail: [],
+            stuckFrames: 0
+        };
+
+        // 發射器（Plunger）
+        const plunger = {
+            x: 528,
+            baseY: 865,
+            compression: 0,
+            charging: false
+        };
+
+        // 左右擋板（Flippers）：軸心 x=160 與 x=348，單支長 72px，休息角 28°，中央留出約 61px 淘汰缺口
+        const flippers = {
+            left: {
+                pivotX: 160,
+                pivotY: 825,
+                length: 72,
+                radius: 10,
+                restAngle: 28 * (Math.PI / 180),
+                activeAngle: -26 * (Math.PI / 180),
+                currentAngle: 28 * (Math.PI / 180),
+                angularVelocity: 0,
+                pressed: false
+            },
+            right: {
+                pivotX: 348,
+                pivotY: 825,
+                length: 72,
+                radius: 10,
+                restAngle: Math.PI - 28 * (Math.PI / 180),
+                activeAngle: Math.PI + 26 * (Math.PI / 180),
+                currentAngle: Math.PI - 28 * (Math.PI / 180),
+                angularVelocity: 0,
+                pressed: false
+            }
+        };
+
+        // 靜態碰撞牆壁線段（左右外側邊溝 Outlane 為直通式開放淘汰溝，徹底消除 V 型卡球死角）
+        const walls = [
+            // 外框左右垂直邊界
+            { x1: 36, y1: 185, x2: 36, y2: 895 },
+            { x1: 548, y1: 185, x2: 548, y2: 910 },
+
+            // 發射通道內側隔板
+            { x1: 508, y1: 235, x2: 508, y2: 910 },
+
+            // 左側內外溝分流隔板（寬 42px 直通淘汰溝）
+            { x1: 78, y1: 635, x2: 78, y2: 775 },
+            // 左側內側回歸通道（Inlane）
+            { x1: 78, y1: 735, x2: 160, y2: 825 },
+
+            // 右側內外溝分流隔板（寬 40px 直通淘汰溝）
+            { x1: 468, y1: 635, x2: 468, y2: 775 },
+            // 右側內側回歸通道（Inlane）
+            { x1: 468, y1: 735, x2: 348, y2: 825 },
+
+            // 頂部 A-B-C 通道分隔柱
+            { x1: 215, y1: 110, x2: 215, y2: 175 },
+            { x1: 295, y1: 110, x2: 295, y2: 175 }
+        ];
+
+        // 頂部大圓弧穹頂牆壁
+        const domeSegments = 26;
+        const domeCenterX = 292;
+        const domeCenterY = 215;
+        const domeRadiusX = 256;
+        const domeRadiusY = 185;
+        for (let i = 0; i < domeSegments; i++) {
+            const a1 = Math.PI + (Math.PI * i) / domeSegments;
+            const a2 = Math.PI + (Math.PI * (i + 1)) / domeSegments;
+            walls.push({
+                x1: domeCenterX + Math.cos(a1) * domeRadiusX,
+                y1: domeCenterY + Math.sin(a1) * domeRadiusY,
+                x2: domeCenterX + Math.cos(a2) * domeRadiusX,
+                y2: domeCenterY + Math.sin(a2) * domeRadiusY
+            });
+        }
+
+        // 三大發光能量保險桿（Bumpers）
+        const bumpers = [
+            { x: 255, y: 275, radius: 31, color: '#ff5d8f', glow: '#ff9ebb', score: 1000, hitAnim: 0, label: '1000' },
+            { x: 185, y: 365, radius: 29, color: '#00f5d4', glow: '#9bf6ff', score: 1000, hitAnim: 0, label: '1000' },
+            { x: 325, y: 365, radius: 29, color: '#fee440', glow: '#fff3b0', score: 1000, hitAnim: 0, label: '1000' }
+        ];
+
+        // 左右彈跳三角擋板（Slingshots）
+        const slingshots = [
+            { x1: 112, y1: 645, x2: 152, y2: 745, nx: 0.92, ny: -0.39, hitAnim: 0 },
+            { x1: 428, y1: 645, x2: 388, y2: 745, nx: -0.92, ny: -0.39, hitAnim: 0 }
+        ];
+
+        // 雙向蟲洞傳送門（Wormholes）
+        const wormholes = [
+            { id: 0, x: 105, y: 295, radius: 22, color: '#9b5de5', cooldown: 0 },
+            { id: 1, x: 435, y: 445, radius: 22, color: '#00bbf9', cooldown: 0 }
+        ];
+
+        // 頂部 A-B-C 感應燈
+        const rollovers = [
+            { letter: 'A', x: 175, y: 142, radius: 16 },
+            { letter: 'B', x: 255, y: 142, radius: 16 },
+            { letter: 'C', x: 335, y: 142, radius: 16 }
+        ];
+
+        // 太空掉落標靶（Drop Targets）
+        const dropTargets = [
+            { x: 86, y: 430, w: 15, h: 32, active: true, color: '#ff5d8f' },
+            { x: 86, y: 474, w: 15, h: 32, active: true, color: '#fee440' },
+            { x: 86, y: 518, w: 15, h: 32, active: true, color: '#00f5d4' }
+        ];
+
+        let particles = [];
+        let floatingTexts = [];
+
+        function resetTableTargets() {
+            dropTargets.forEach(t => t.active = true);
+            gameState.lamps = { A: false, B: false, C: false };
+        }
+
+        function spawnBallInLane() {
+            ball.x = 528;
+            ball.y = 810;
+            ball.vx = 0;
+            ball.vy = 0;
+            ball.inLaunchLane = true;
+            ball.trail = [];
+            ball.stuckFrames = 0;
+            plunger.compression = 0;
+            plunger.charging = false;
+        }
+
+        function createExplosionParticles(x, y, color, count = 16) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const speed = 2.5 + Math.random() * 5.5;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 3 + Math.random() * 4,
+                    color,
+                    alpha: 1.0
+                });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. 子步進物理引擎（Sub-stepping 防高速穿牆 + 防卡死微推保護）
+         * ============================================================================
+         */
+        const GRAVITY = 0.26;
+        const SUB_STEPS = 8;
+
+        function updatePhysics() {
+            if (plunger.charging) {
+                plunger.compression = Math.min(1, plunger.compression + 0.028);
+            }
+
+            updateFlipperAngle(flippers.left);
+            updateFlipperAngle(flippers.right);
+
+            wormholes.forEach(w => {
+                if (w.cooldown > 0) w.cooldown--;
+            });
+
+            bumpers.forEach(b => { if (b.hitAnim > 0) b.hitAnim = Math.max(0, b.hitAnim - 0.08); });
+            slingshots.forEach(s => { if (s.hitAnim > 0) s.hitAnim = Math.max(0, s.hitAnim - 0.08); });
+
+            if (!gameState.isPlaying) return;
+
+            if (Math.hypot(ball.vx, ball.vy) > 4) {
+                ball.trail.push({ x: ball.x, y: ball.y, alpha: 0.55 });
+                if (ball.trail.length > 10) ball.trail.shift();
+            } else if (ball.trail.length > 0) {
+                ball.trail.shift();
+            }
+
+            const dt = 1 / SUB_STEPS;
+            for (let step = 0; step < SUB_STEPS; step++) {
+                if (ball.inLaunchLane && ball.x > 510 && ball.y >= 795 - plunger.compression * 65 && ball.vy >= -0.5) {
+                    ball.x = 528;
+                    ball.y = 812 + plunger.compression * 58;
+                    ball.vx = 0;
+                    ball.vy = 0;
+                    ball.stuckFrames = 0;
+                    continue;
+                }
+
+                ball.vy += GRAVITY * dt;
+                ball.vx *= Math.pow(0.9985, dt);
+                ball.vy *= Math.pow(0.9985, dt);
+
+                const speed = Math.hypot(ball.vx, ball.vy);
+                const maxSpeed = 27;
+                if (speed > maxSpeed) {
+                    ball.vx = (ball.vx / speed) * maxSpeed;
+                    ball.vy = (ball.vy / speed) * maxSpeed;
+                }
+
+                ball.x += ball.vx * dt;
+                ball.y += ball.vy * dt;
+
+                if (ball.inLaunchLane && ball.x < 498) {
+                    ball.inLaunchLane = false;
+                }
+
+                // 1. 靜態牆壁碰撞
+                for (let w of walls) {
+                    resolveSegmentCollision(w.x1, w.y1, w.x2, w.y2, 0.54);
+                }
+
+                // 單向防逆流擋門
+                if (!ball.inLaunchLane) {
+                    resolveSegmentCollision(508, 125, 508, 235, 0.4);
+                }
+
+                // 2. 彈跳三角擋板碰撞
+                for (let s of slingshots) {
+                    if (resolveSegmentCollision(s.x1, s.y1, s.x2, s.y2, 1.35)) {
+                        ball.vx += s.nx * 7.5;
+                        ball.vy += s.ny * 7.5;
+                        s.hitAnim = 1.0;
+                        sound.playSlingshot();
+                        addScore(300, (s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2, '#00f5d4');
+                        createExplosionParticles((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2, '#00f5d4', 10);
+                    }
+                }
+
+                // 3. 左右擋板碰撞
+                resolveFlipperCollision(flippers.left);
+                resolveFlipperCollision(flippers.right);
+
+                // 4. 三大發光保險桿碰撞
+                for (let b of bumpers) {
+                    const dx = ball.x - b.x;
+                    const dy = ball.y - b.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = ball.radius + b.radius;
+                    if (dist < minDist && dist > 0) {
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        ball.x = b.x + nx * (minDist + 0.5);
+                        ball.y = b.y + ny * (minDist + 0.5);
+
+                        const bounceSpeed = Math.max(12.5, Math.hypot(ball.vx, ball.vy) * 1.15);
+                        ball.vx = nx * bounceSpeed;
+                        ball.vy = ny * bounceSpeed;
+
+                        b.hitAnim = 1.0;
+                        sound.playBumper();
+                        addScore(b.score, b.x, b.y - 25, b.color);
+                        createExplosionParticles(b.x, b.y, b.color, 18);
+                    }
+                }
+
+                // 5. 蟲洞傳送門
+                for (let i = 0; i < wormholes.length; i++) {
+                    const wh = wormholes[i];
+                    if (wh.cooldown > 0) continue;
+                    const dist = Math.hypot(ball.x - wh.x, ball.y - wh.y);
+                    if (dist < wh.radius) {
+                        const targetWh = wormholes[1 - i];
+                        wh.cooldown = 75;
+                        targetWh.cooldown = 75;
+
+                        ball.x = targetWh.x;
+                        ball.y = targetWh.y;
+                        const ejectAngle = (Math.random() * 0.8 + 0.2) * Math.PI;
+                        ball.vx = Math.cos(ejectAngle) * 11;
+                        ball.vy = Math.sin(ejectAngle) * 11;
+
+                        sound.playWormhole();
+                        addScore(5000, targetWh.x, targetWh.y - 20, '#c77dff');
+                        createExplosionParticles(wh.x, wh.y, wh.color, 20);
+                        createExplosionParticles(targetWh.x, targetWh.y, targetWh.color, 20);
+                    }
+                }
+
+                // 6. 頂部 A-B-C 通道感應點
+                for (let r of rollovers) {
+                    const dist = Math.hypot(ball.x - r.x, ball.y - r.y);
+                    if (dist < ball.radius + r.radius && !gameState.lamps[r.letter]) {
+                        gameState.lamps[r.letter] = true;
+                        sound.playTarget();
+                        addScore(500, r.x, r.y, '#fee440');
+
+                        if (gameState.lamps.A && gameState.lamps.B && gameState.lamps.C) {
+                            gameState.multiplier = Math.min(5, gameState.multiplier + 1);
+                            sound.playMultiplierUp();
+                            addScore(2500, 280, 190, '#00f5d4');
+                            createExplosionParticles(280, 150, '#fee440', 25);
+                            setTimeout(() => {
+                                gameState.lamps = { A: false, B: false, C: false };
+                                updateAllHUD();
+                            }, 900);
+                        }
+                        updateAllHUD();
+                    }
+                }
+
+                // 7. 掉落標靶
+                for (let t of dropTargets) {
+                    if (!t.active) continue;
+                    if (
+                        ball.x + ball.radius > t.x &&
+                        ball.x - ball.radius < t.x + t.w &&
+                        ball.y + ball.radius > t.y &&
+                        ball.y - ball.radius < t.y + t.h
+                    ) {
+                        t.active = false;
+                        ball.vx = Math.abs(ball.vx) * 1.1 + 4;
+                        sound.playTarget();
+                        addScore(1500, t.x + 25, t.y, t.color);
+                        createExplosionParticles(t.x + t.w / 2, t.y + t.h / 2, t.color, 14);
+
+                        if (dropTargets.every(item => !item.active)) {
+                            sound.playMultiplierUp();
+                            addScore(10000, 160, 480, '#ff5d8f');
+                            setTimeout(() => {
+                                dropTargets.forEach(item => item.active = true);
+                            }, 1200);
+                        }
+                    }
+                }
+
+                // 8. 檢查彈珠是否掉出底部（Drain）
+                if (ball.y > TABLE_H + 25) {
+                    handleBallLost();
+                    break;
+                }
+            }
+
+            // 防卡死微推保護機制：若不在發射區且速度極低持續約 0.8 秒（48 幀），自動給予脫困微推力
+            if (!ball.inLaunchLane) {
+                const currentSpeed = Math.hypot(ball.vx, ball.vy);
+                if (currentSpeed < 0.35) {
+                    ball.stuckFrames++;
+                    if (ball.stuckFrames > 48) {
+                        ball.vy += 3.2;
+                        ball.vx += (ball.x < TABLE_W / 2 ? 1.5 : -1.5);
+                        ball.stuckFrames = 0;
+                    }
+                } else {
+                    ball.stuckFrames = 0;
+                }
+            }
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.025;
+            });
+            particles = particles.filter(p => p.alpha > 0);
+
+            floatingTexts.forEach(ft => {
+                ft.y += ft.vy;
+                ft.alpha -= 0.018;
+            });
+            floatingTexts = floatingTexts.filter(ft => ft.alpha > 0);
+        }
+
+        function updateFlipperAngle(flipper) {
+            const target = flipper.pressed ? flipper.activeAngle : flipper.restAngle;
+            const prev = flipper.currentAngle;
+            const speed = flipper.pressed ? 0.36 : 0.24;
+
+            if (Math.abs(target - flipper.currentAngle) < speed) {
+                flipper.currentAngle = target;
+            } else {
+                flipper.currentAngle += Math.sign(target - flipper.currentAngle) * speed;
+            }
+            flipper.angularVelocity = flipper.currentAngle - prev;
+        }
+
+        function resolveSegmentCollision(x1, y1, x2, y2, restitution) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq === 0) return false;
+
+            let t = ((ball.x - x1) * dx + (ball.y - y1) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+
+            const closestX = x1 + t * dx;
+            const closestY = y1 + t * dy;
+            const distX = ball.x - closestX;
+            const distY = ball.y - closestY;
+            const dist = Math.hypot(distX, distY);
+
+            if (dist < ball.radius && dist > 0) {
+                const nx = distX / dist;
+                const ny = distY / dist;
+                ball.x = closestX + nx * (ball.radius + 0.3);
+                ball.y = closestY + ny * (ball.radius + 0.3);
+
+                const dot = ball.vx * nx + ball.vy * ny;
+                if (dot < 0) {
+                    ball.vx -= (1 + restitution) * dot * nx;
+                    ball.vy -= (1 + restitution) * dot * ny;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function resolveFlipperCollision(flipper) {
+            const tipX = flipper.pivotX + Math.cos(flipper.currentAngle) * flipper.length;
+            const tipY = flipper.pivotY + Math.sin(flipper.currentAngle) * flipper.length;
+
+            const dx = tipX - flipper.pivotX;
+            const dy = tipY - flipper.pivotY;
+            const lenSq = dx * dx + dy * dy;
+
+            let t = ((ball.x - flipper.pivotX) * dx + (ball.y - flipper.pivotY) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+
+            const closestX = flipper.pivotX + t * dx;
+            const closestY = flipper.pivotY + t * dy;
+            const distX = ball.x - closestX;
+            const distY = ball.y - closestY;
+            const dist = Math.hypot(distX, distY);
+            const minDist = ball.radius + flipper.radius;
+
+            if (dist < minDist && dist > 0) {
+                const nx = distX / dist;
+                const ny = distY / dist;
+                ball.x = closestX + nx * (minDist + 0.5);
+                ball.y = closestY + ny * (minDist + 0.5);
+
+                const leverDist = t * flipper.length;
+                const swingSpeed = Math.abs(flipper.angularVelocity) * leverDist;
+
+                const dot = ball.vx * nx + ball.vy * ny;
+                if (dot < 0) {
+                    ball.vx -= 1.45 * dot * nx;
+                    ball.vy -= 1.45 * dot * ny;
+                }
+
+                if (flipper.pressed && swingSpeed > 0.5) {
+                    ball.vx += nx * (swingSpeed * 0.72);
+                    ball.vy += ny * (swingSpeed * 0.72) - 4.5;
+                }
+            }
+        }
+
+        function handleBallLost() {
+            sound.playBallLost();
+            gameState.ballsRemaining--;
+            updateAllHUD();
+
+            if (gameState.ballsRemaining <= 0) {
+                endCurrentPlayerTurn('🔮 3 顆彈珠已全數用完！');
+            } else {
+                spawnBallInLane();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. 2.5D 豪華明亮遊樂場視覺渲染引擎
+         * ============================================================================
+         */
+        function drawTable() {
+            ctx.clearRect(0, 0, TABLE_W, TABLE_H);
+
+            // 1. 檯面明亮太空星雲漸層底色
+            const bgGrad = ctx.createLinearGradient(0, 0, TABLE_W, TABLE_H);
+            bgGrad.addColorStop(0, '#1e1b4b');
+            bgGrad.addColorStop(0.45, '#312e81');
+            bgGrad.addColorStop(1, '#1e3a8a');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+
+            drawDecorativeGrid();
+
+            // 2. 頂部 A-B-C 通道感應燈
+            rollovers.forEach(r => {
+                const lit = gameState.lamps[r.letter];
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                ctx.fillStyle = lit ? '#fee440' : 'rgba(255,255,255,0.12)';
+                ctx.shadowColor = lit ? '#fee440' : 'transparent';
+                ctx.shadowBlur = lit ? 20 : 0;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = lit ? '#ffffff' : '#38bdf8';
+                ctx.stroke();
+
+                ctx.fillStyle = lit ? '#0f172a' : '#e0f2fe';
+                ctx.font = '900 18px Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(r.letter, r.x, r.y + 1);
+                ctx.restore();
+            });
+
+            // 3. 蟲洞傳送門
+            const timeSec = performance.now() / 1000;
+            wormholes.forEach((wh, idx) => {
+                ctx.save();
+                ctx.translate(wh.x, wh.y);
+                ctx.rotate(timeSec * (idx === 0 ? 2.5 : -2.5));
+
+                const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, wh.radius + 8);
+                grad.addColorStop(0, '#090d16');
+                grad.addColorStop(0.6, wh.color);
+                grad.addColorStop(1, 'transparent');
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, wh.radius + 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                for (let k = 0; k < 3; k++) {
+                    ctx.rotate((Math.PI * 2) / 3);
+                    ctx.beginPath();
+                    ctx.arc(6, 0, 12, 0, Math.PI);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            // 4. 掉落標靶
+            dropTargets.forEach(t => {
+                ctx.save();
+                if (t.active) {
+                    ctx.fillStyle = t.color;
+                    ctx.shadowColor = t.color;
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    if (ctx.roundRect) {
+                        ctx.roundRect(t.x, t.y, t.w, t.h, 6);
+                    } else {
+                        ctx.rect(t.x, t.y, t.w, t.h);
+                    }
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                } else {
+                    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(t.x + 2, t.y + 2, t.w - 4, t.h - 4);
+                }
+                ctx.restore();
+            });
+
+            // 5. 金屬立體軌道與護欄
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.lineWidth = 12;
+            walls.forEach(w => {
+                ctx.beginPath();
+                ctx.moveTo(w.x1 + 4, w.y1 + 6);
+                ctx.lineTo(w.x2 + 4, w.y2 + 6);
+                ctx.stroke();
+            });
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 9;
+            walls.forEach(w => {
+                ctx.beginPath();
+                ctx.moveTo(w.x1, w.y1);
+                ctx.lineTo(w.x2, w.y2);
+                ctx.stroke();
+            });
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            walls.forEach(w => {
+                ctx.beginPath();
+                ctx.moveTo(w.x1, w.y1);
+                ctx.lineTo(w.x2, w.y2);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 6. 彈跳三角擋板
+            slingshots.forEach(s => {
+                ctx.save();
+                const scale = 1 + s.hitAnim * 0.15;
+                ctx.strokeStyle = s.hitAnim > 0.1 ? '#fee440' : '#00f5d4';
+                ctx.lineWidth = 8 * scale;
+                ctx.shadowColor = '#00f5d4';
+                ctx.shadowBlur = 15;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(s.x1, s.y1);
+                ctx.lineTo(s.x2, s.y2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 7. 三大發光能量保險桿
+            bumpers.forEach(b => {
+                ctx.save();
+                const r = b.radius + b.hitAnim * 7;
+
+                ctx.beginPath();
+                ctx.arc(b.x + 5, b.y + 8, r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+                const bGrad = ctx.createRadialGradient(b.x - 8, b.y - 8, 4, b.x, b.y, r);
+                bGrad.addColorStop(0, '#ffffff');
+                bGrad.addColorStop(0.35, b.glow);
+                bGrad.addColorStop(1, b.color);
+                ctx.fillStyle = bGrad;
+                ctx.shadowColor = b.color;
+                ctx.shadowBlur = 18 + b.hitAnim * 20;
+                ctx.fill();
+
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 13px Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(b.label, b.x, b.y + 1);
+                ctx.restore();
+            });
+
+            // 8. 發射器彈簧
+            drawPlunger();
+
+            // 9. 左右擋板
+            drawFlipper(flippers.left);
+            drawFlipper(flippers.right);
+
+            // 10. 彈珠殘影與 3D 金屬高光球體
+            ball.trail.forEach((tr, idx) => {
+                const ratio = (idx + 1) / ball.trail.length;
+                ctx.beginPath();
+                ctx.arc(tr.x, tr.y, ball.radius * ratio * 0.85, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 245, 212, ${ratio * 0.35})`;
+                ctx.fill();
+            });
+
+            draw3DBall(ball.x, ball.y, ball.radius);
+
+            // 11. 粒子特效與浮動加分文字
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.font = '900 22px Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+        }
+
+        function drawDecorativeGrid() {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(255, 515, 120, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(255, 515, 78, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 左右外側邊溝（OUTLANE）淡粉色警示區
+            ctx.fillStyle = 'rgba(255, 93, 143, 0.15)';
+            ctx.fillRect(38, 640, 38, 250);
+            ctx.fillRect(470, 640, 36, 250);
+
+            ctx.fillStyle = 'rgba(255, 93, 143, 0.65)';
+            ctx.font = '900 11px Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('OUT', 57, 815);
+            ctx.fillText('OUT', 488, 815);
+
+            ctx.fillStyle = 'rgba(254, 228, 64, 0.2)';
+            ctx.font = '900 16px Consolas, monospace';
+            ctx.fillText('SPACE CADET', 255, 510);
+            ctx.font = '700 11px "Microsoft JhengHei", sans-serif';
+            ctx.fillText('▲ 瞄準發光保險桿與蟲洞 ▲', 255, 532);
+            ctx.restore();
+        }
+
+        function drawPlunger() {
+            const topY = 825 + plunger.compression * 58;
+            const bottomY = 945;
+            ctx.save();
+
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            const coils = 7;
+            for (let i = 0; i <= coils; i++) {
+                const y = topY + ((bottomY - topY) * i) / coils;
+                const xOffset = i % 2 === 0 ? -9 : 9;
+                if (i === 0) ctx.moveTo(plunger.x, y);
+                else ctx.lineTo(plunger.x + xOffset, y);
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = plunger.charging ? '#ff5d8f' : '#fee440';
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(plunger.x - 14, topY - 10, 28, 15, 6);
+            } else {
+                ctx.rect(plunger.x - 14, topY - 10, 28, 15);
+            }
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawFlipper(f) {
+            const tipX = f.pivotX + Math.cos(f.currentAngle) * f.length;
+            const tipY = f.pivotY + Math.sin(f.currentAngle) * f.length;
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+            ctx.lineWidth = f.radius * 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(f.pivotX + 4, f.pivotY + 7);
+            ctx.lineTo(tipX + 4, tipY + 7);
+            ctx.stroke();
+
+            const grad = ctx.createLinearGradient(f.pivotX, f.pivotY, tipX, tipY);
+            grad.addColorStop(0, '#fee440');
+            grad.addColorStop(1, '#ff5d8f');
+
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = f.radius * 2;
+            ctx.beginPath();
+            ctx.moveTo(f.pivotX, f.pivotY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(f.pivotX, f.pivotY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(f.pivotX, f.pivotY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function draw3DBall(x, y, r) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x + 5, y + 7, r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+            ctx.fill();
+
+            const grad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.3, '#e0f2fe');
+            grad.addColorStop(0.75, '#64748b');
+            grad.addColorStop(1, '#0f172a');
+
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /**
+         * ============================================================================
+         * 6. 操控系統（鍵盤、滑鼠、多點觸控自適應）
+         * ============================================================================
+         */
+        function triggerLeftFlipper(pressed) {
+            if (pressed && !flippers.left.pressed) sound.playFlipper();
+            flippers.left.pressed = pressed;
+        }
+
+        function triggerRightFlipper(pressed) {
+            if (pressed && !flippers.right.pressed) sound.playFlipper();
+            flippers.right.pressed = pressed;
+        }
+
+        function startPlungerCharge(e) {
+            if (e) e.preventDefault();
+            sound.init();
+            if (ball.inLaunchLane) {
+                plunger.charging = true;
+            }
+        }
+
+        function releasePlunger(e) {
+            if (e) e.preventDefault();
+            if (plunger.charging) {
+                const power = Math.max(0.35, plunger.compression);
+                if (ball.inLaunchLane) {
+                    ball.vy = -(16 + power * 13);
+                    ball.vx = -0.6;
+                    sound.playLaunch(power);
+                }
+                plunger.charging = false;
+                plunger.compression = 0;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+            if (e.repeat) return;
+            sound.init();
+            if (e.code === 'ArrowLeft' || e.code === 'KeyZ' || e.code === 'ShiftLeft') {
+                triggerLeftFlipper(true);
+            }
+            if (e.code === 'ArrowRight' || e.code === 'Slash' || e.code === 'ShiftRight') {
+                triggerRightFlipper(true);
+            }
+            if (e.code === 'Space' || e.code === 'ArrowDown') {
+                e.preventDefault();
+                startPlungerCharge();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyZ' || e.code === 'ShiftLeft') {
+                triggerLeftFlipper(false);
+            }
+            if (e.code === 'ArrowRight' || e.code === 'Slash' || e.code === 'ShiftRight') {
+                triggerRightFlipper(false);
+            }
+            if (e.code === 'Space' || e.code === 'ArrowDown') {
+                releasePlunger();
+            }
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            sound.init();
+            const rect = canvas.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / rect.width;
+            if (relX < 0.5) {
+                triggerLeftFlipper(true);
+            } else {
+                triggerRightFlipper(true);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            triggerLeftFlipper(false);
+            triggerRightFlipper(false);
+        });
+
+        function handleTouches(e) {
+            e.preventDefault();
+            sound.init();
+            const rect = canvas.getBoundingClientRect();
+            let leftActive = false;
+            let rightActive = false;
+            let launchActive = false;
+
+            for (let i = 0; i < e.touches.length; i++) {
+                const t = e.touches[i];
+                const relX = (t.clientX - rect.left) / rect.width;
+                const relY = (t.clientY - rect.top) / rect.height;
+
+                if (relX > 0.85 && relY > 0.65 && ball.inLaunchLane) {
+                    launchActive = true;
+                } else if (relX < 0.5) {
+                    leftActive = true;
+                } else {
+                    rightActive = true;
+                }
+            }
+
+            triggerLeftFlipper(leftActive);
+            triggerRightFlipper(rightActive);
+
+            if (launchActive && !plunger.charging) {
+                startPlungerCharge();
+            } else if (!launchActive && plunger.charging) {
+                releasePlunger();
+            }
+        }
+
+        canvas.addEventListener('touchstart', handleTouches, { passive: false });
+        canvas.addEventListener('touchmove', handleTouches, { passive: false });
+        canvas.addEventListener('touchend', handleTouches, { passive: false });
+        canvas.addEventListener('touchcancel', handleTouches, { passive: false });
+
+        /**
+         * ============================================================================
+         * 7. 全螢幕自適應縮放（完美適配 32 吋大螢幕、平板與手機高 DPI 畫質）
+         * ============================================================================
+         */
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper) return;
+
+            const availW = wrapper.clientWidth - 8;
+            const availH = wrapper.clientHeight - 8;
+
+            const targetRatio = TABLE_W / TABLE_H;
+            let displayW = availW;
+            let displayH = availW / targetRatio;
+
+            if (displayH > availH) {
+                displayH = availH;
+                displayW = availH * targetRatio;
+            }
+
+            displayW = Math.max(220, Math.floor(displayW));
+            displayH = Math.max(380, Math.floor(displayH));
+
+            canvas.style.width = `${displayW}px`;
+            canvas.style.height = `${displayH}px`;
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+            canvas.width = Math.floor(TABLE_W * dpr);
+            canvas.height = Math.floor(TABLE_H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * ============================================================================
+         * 8. 主動畫迴圈
+         * ============================================================================
+         */
+        function gameLoop() {
+            updatePhysics();
+            drawTable();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            updateAllHUD();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>

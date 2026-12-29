@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>4x4 數獨輕量版</title>
+  <style>
+    :root{
+      --bg:#faf7f2; --card:#fff; --ink:#333; --accent:#0a7; --muted:#aaa;
+      --grid: #444; --subgrid:#000;
+    }
+    html,body{height:100%;}
+    body{margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Noto Sans, "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif; background:var(--bg); color:var(--ink); display:grid; place-items:center;}
+    .app{width:min(680px, 94vw);}
+    .card{background:var(--card); border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.07); padding:18px;}
+    h1{margin:6px 0 14px; font-size:clamp(20px, 3.5vw, 28px);}
+    .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
+    select, button{font-size:16px; padding:8px 12px; border-radius:12px; border:1px solid #ddd; background:#fff;}
+    button.primary{background:var(--accent); color:white; border:none;}
+    .timer{margin-left:auto; font-variant-numeric: tabular-nums;}
+
+    .board-wrap{display:grid; grid-template-columns: 1fr auto; gap:18px; margin-top:16px;}
+
+    .board{width:min(420px, 90vw); aspect-ratio:1/1; display:grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); border:2px solid var(--subgrid); border-radius:12px; overflow:hidden; background:white}
+    .cell{border:1px solid var(--grid); display:grid; place-items:center; position:relative}
+    /* 粗邊界表示 2x2 區塊 */
+    .cell:nth-child(1), .cell:nth-child(2), .cell:nth-child(5), .cell:nth-child(6){border-top-width:2px}
+    .cell:nth-child(3), .cell:nth-child(4), .cell:nth-child(7), .cell:nth-child(8){border-top-width:2px}
+    .cell:nth-child(9), .cell:nth-child(10), .cell:nth-child(13), .cell:nth-child(14){border-top-width:2px}
+    .cell{font-size:clamp(28px, 8vw, 42px)}
+    input.sudoku{width:100%; height:100%; text-align:center; border:none; outline:none; font:inherit; background:transparent; caret-color: var(--accent);}
+    input.sudoku:disabled{background:#f3f3f3; color:#666}
+    .given{background:#f7faf8}
+    .error{background:#ffe9e9}
+
+    .keypad{display:grid; grid-template-columns: repeat(2, 64px); grid-auto-rows:64px; gap:10px; align-content:start}
+    .keypad button{font-size:22px; border-radius:14px}
+    .msg{margin-top:10px; min-height:1.6em}
+    .ok{color:#0a7; font-weight:700}
+    .warn{color:#c22}
+
+    .footer{opacity:.7; font-size:13px; margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="app card">
+    <h1>4×4 數獨輕量版</h1>
+    <div class="controls">
+      <label>符號集：
+        <select id="setSelect" title="選擇要玩的符號集">
+          <option value="digits">數字（1 2 3 4）</option>
+          <option value="letters">字母（A B C D）</option>
+          <option value="compass">國字（東 西 南 北）</option>
+        </select>
+      </label>
+      <button class="primary" id="newBtn">開始新局</button>
+      <button id="checkBtn">檢查完成</button>
+      <button id="clearBtn">清除填入</button>
+      <div class="timer" id="timer">00:00</div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+      <div>
+        <div class="keypad" id="keypad"></div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+
+    <div class="footer">玩法：每列與每欄各出現一次所選符號。完成後按「檢查完成」。</div>
+  </div>
+
+<script>
+(function(){
+  // ====== 基本資料 ======
+  const SETS = {
+    digits: ['1','2','3','4'],
+    letters: ['A','B','C','D'],
+    compass: ['東','西','南','北'],
+  };
+
+  // 4x4 標準解 (索引 0..3)
+  const base = [
+    [0,1,2,3],
+    [2,3,0,1],
+    [1,0,3,2],
+    [3,2,1,0],
+  ];
+
+  const boardEl = document.getElementById('board');
+  const setSelect = document.getElementById('setSelect');
+  const newBtn = document.getElementById('newBtn');
+  const checkBtn = document.getElementById('checkBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const keypadEl = document.getElementById('keypad');
+  const msgEl = document.getElementById('msg');
+  const timerEl = document.getElementById('timer');
+
+  let solutionIdx = [];     // 以索引表示的解（0..3）
+  let puzzle = [];          // -1 表示空白，其餘為索引
+  let mapIdxToSymbol = [];  // 0..3 -> 實際符號
+  let inputs = [];          // DOM inputs
+  let givensMask = [];      // true 表示給定不可改
+  let timerId = null, startAt = 0;
+  let lastFocused = null;
+
+  // ====== 工具 ======
+  const randInt = (n)=> Math.floor(Math.random()*n);
+  const shuffle = (arr)=>{ for(let i=arr.length-1;i>0;i--){ const j=randInt(i+1); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; };
+
+  function clone2D(a){ return a.map(r=>r.slice()); }
+
+  function permuteSymbols(){
+    // 0..3 隨機映射到符號集
+    const set = SETS[setSelect.value].slice();
+    shuffle(set);
+    mapIdxToSymbol = set; // 長度 4
+  }
+
+  function transformBase(){
+    // 對 base 做合法變換：
+    // 1) 交換 row bands (0..1) <-> (2..3)
+    // 2) 各 band 內換行；
+    // 3) 交換 col stacks (0..1) <-> (2..3)
+    // 4) 各 stack 內換列
+    let g = clone2D(base);
+
+    // swap row bands (50% 機率)
+    if(Math.random()>0.5){ [g[0],g[2]]=[g[2],g[0]]; [g[1],g[3]]=[g[3],g[1]]; }
+    // swap rows within bands
+    if(Math.random()>0.5){ [g[0],g[1]]=[g[1],g[0]]; }
+    if(Math.random()>0.5){ [g[2],g[3]]=[g[3],g[2]]; }
+
+    // transpose to ease column swaps
+    const t = [ [g[0][0],g[1][0],g[2][0],g[3][0]],
+                [g[0][1],g[1][1],g[2][1],g[3][1]],
+                [g[0][2],g[1][2],g[2][2],g[3][2]],
+                [g[0][3],g[1][3],g[2][3],g[3][3]] ];
+    // swap column stacks
+    if(Math.random()>0.5){ [t[0],t[2]]=[t[2],t[0]]; [t[1],t[3]]=[t[3],t[1]]; }
+    // swap cols within stacks
+    if(Math.random()>0.5){ [t[0],t[1]]=[t[1],t[0]]; }
+    if(Math.random()>0.5){ [t[2],t[3]]=[t[3],t[2]]; }
+    // transpose back
+    const r = [ [t[0][0],t[1][0],t[2][0],t[3][0]],
+                [t[0][1],t[1][1],t[2][1],t[3][1]],
+                [t[0][2],t[1][2],t[2][2],t[3][2]],
+                [t[0][3],t[1][3],t[2][3],t[3][3]] ];
+    return r;
+  }
+
+  function makePuzzle(sol){
+    // 基於解生成題目：保留 6~8 個提示
+    const keep = 6 + randInt(3); // 6,7,8
+    const idxs = [...Array(16).keys()];
+    shuffle(idxs);
+    const keepSet = new Set(idxs.slice(0, keep));
+
+    const p = [];
+    const mask = [];
+    let k = 0;
+    for(let r=0;r<4;r++){
+      const row=[]; const rowMask=[];
+      for(let c=0;c<4;c++){
+        const flat = r*4+c;
+        if(keepSet.has(flat)){
+          row.push(sol[r][c]);
+          rowMask.push(true); // given
+        }else{
+          row.push(-1);
+          rowMask.push(false);
+        }
+        k++;
+      }
+      p.push(row); mask.push(rowMask);
+    }
+    return {p,mask};
+  }
+
+  function buildBoard(){
+    boardEl.innerHTML=''; inputs=[];
+    for(let r=0;r<4;r++){
+      for(let c=0;c<4;c++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        const input = document.createElement('input');
+        input.className = 'sudoku';
+        input.setAttribute('maxlength','1');
+        input.setAttribute('inputmode','text');
+        input.dataset.r = r; input.dataset.c = c;
+        input.addEventListener('focus', ()=>{ lastFocused = input; });
+        input.addEventListener('input', onType);
+        input.addEventListener('keydown', onNav);
+        cell.appendChild(input);
+        boardEl.appendChild(cell);
+        inputs.push(input);
+      }
+    }
+  }
+
+  function renderPuzzle(){
+    // 映射到符號
+    for(let r=0;r<4;r++){
+      for(let c=0;c<4;c++){
+        const i = r*4+c;
+        const input = inputs[i];
+        const given = givensMask[r][c];
+        const idx = puzzle[r][c];
+        input.disabled = false; input.value=''; input.classList.remove('given','error');
+        if(given){
+          input.value = mapIdxToSymbol[idx];
+          input.disabled = true; input.classList.add('given');
+        }
+      }
+    }
+    drawKeypad();
+    msg('');
+  }
+
+  function onType(e){
+    const input = e.target;
+    const r = +input.dataset.r, c = +input.dataset.c;
+    if(givensMask[r][c]){ input.value = mapIdxToSymbol[solutionIdx[r][c]]; return; }
+    const ch = (input.value || '').trim();
+    const allowed = new Set(mapIdxToSymbol);
+    if(!allowed.has(ch)){
+      input.value=''; return;
+    }
+    puzzle[r][c] = mapIdxToSymbol.indexOf(ch);
+    validateSoft();
+  }
+
+  function onNav(e){
+    const i = +e.target.dataset.r*4 + +e.target.dataset.c;
+    const row = +e.target.dataset.r, col = +e.target.dataset.c;
+    const go = (r,c)=> inputs[r*4+c].focus();
+    if(e.key==='ArrowUp' && row>0){e.preventDefault(); go(row-1,col)}
+    if(e.key==='ArrowDown' && row<3){e.preventDefault(); go(row+1,col)}
+    if(e.key==='ArrowLeft' && col>0){e.preventDefault(); go(row,col-1)}
+    if(e.key==='ArrowRight' && col<3){e.preventDefault(); go(row,col+1)}
+    if(e.key==='Backspace' || e.key==='Delete'){
+      if(!givensMask[row][col]){ puzzle[row][col] = -1; e.target.value=''; validateSoft(); }
+    }
+  }
+
+  function drawKeypad(){
+    keypadEl.innerHTML='';
+    mapIdxToSymbol.forEach((sym,idx)=>{
+      const b = document.createElement('button');
+      b.textContent = sym;
+      b.addEventListener('click', ()=>{
+        if(!lastFocused) return;
+        const r = +lastFocused.dataset.r, c = +lastFocused.dataset.c;
+        if(givensMask[r][c]) return;
+        lastFocused.value = sym;
+        puzzle[r][c] = idx;
+        validateSoft();
+        lastFocused.focus();
+      });
+      keypadEl.appendChild(b);
+    });
+    const er = document.createElement('button'); er.textContent='←';
+    er.addEventListener('click', ()=>{ if(!lastFocused) return; const r=+lastFocused.dataset.r, c=+lastFocused.dataset.c; if(givensMask[r][c]) return; lastFocused.value=''; puzzle[r][c]=-1; validateSoft(); lastFocused.focus(); });
+    keypadEl.appendChild(er);
+  }
+
+  function validateSoft(){
+    // 標示當前輸入是否有重複（列/欄）
+    inputs.forEach(i=>i.classList.remove('error'));
+    // rows
+    for(let r=0;r<4;r++){
+      const seen = new Map();
+      for(let c=0;c<4;c++){
+        const v = puzzle[r][c]; if(v<0) continue; if(seen.has(v)){
+          inputs[r*4+c].classList.add('error'); inputs[r*4+seen.get(v)].classList.add('error');
+        } else seen.set(v,c);
+      }
+    }
+    // cols
+    for(let c=0;c<4;c++){
+      const seen = new Map();
+      for(let r=0;r<4;r++){
+        const v = puzzle[r][c]; if(v<0) continue; if(seen.has(v)){
+          inputs[r*4+c].classList.add('error'); inputs[seen.get(v)*4+c].classList.add('error');
+        } else seen.set(v,r);
+      }
+    }
+  }
+
+  function checkWin(){
+    // 是否與 solutionIdx 完全一致
+    for(let r=0;r<4;r++){
+      for(let c=0;c<4;c++){
+        if(puzzle[r][c] !== solutionIdx[r][c]) return false;
+      }
+    }
+    return true;
+  }
+
+  function msg(text, cls=''){
+    msgEl.className = 'msg ' + (cls||'');
+    msgEl.textContent = text;
+  }
+
+  function startTimer(){
+    stopTimer(); startAt = Date.now();
+    timerId = setInterval(()=>{
+      const s = Math.floor((Date.now()-startAt)/1000);
+      const mm = String(Math.floor(s/60)).padStart(2,'0');
+      const ss = String(s%60).padStart(2,'0');
+      timerEl.textContent = `${mm}:${ss}`;
+    }, 250);
+  }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+
+  function newGame(){
+    permuteSymbols();
+    solutionIdx = transformBase();
+    const {p,mask} = makePuzzle(solutionIdx);
+    puzzle = p; givensMask = mask;
+    buildBoard();
+    renderPuzzle();
+    startTimer();
+    msg('加油，完成每列與每欄各 1 次即可！');
+  }
+
+  // ====== 事件 ======
+  newBtn.addEventListener('click', newGame);
+  clearBtn.addEventListener('click', ()=>{
+    for(let r=0;r<4;r++) for(let c=0;c<4;c++) if(!givensMask[r][c]){ puzzle[r][c]=-1; inputs[r*4+c].value=''; }
+    validateSoft(); msg('已清除您填入的格子。');
+  });
+
+  checkBtn.addEventListener('click', ()=>{
+    if(checkWin()){
+      stopTimer();
+      msg('🎉 恭喜過關！', 'ok');
+      flashBoard();
+    }else{
+      msg('再檢查看看列與欄是否重複。', 'warn');
+      validateSoft();
+    }
+  });
+
+  function flashBoard(){
+    let n=0; const id = setInterval(()=>{
+      boardEl.style.boxShadow = n%2? '0 0 0 rgba(0,0,0,0)' : '0 0 0 6px rgba(10,170,120,.25)';
+      n++; if(n>6){ clearInterval(id); boardEl.style.boxShadow=''; }
+    }, 160);
+  }
+
+  // 預設載入一局
+  newGame();
+})();
+</script>
+</body>
+</html>

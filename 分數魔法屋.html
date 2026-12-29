@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>分數魔法屋：約分與擴分大冒險</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-cream: #FFFDF5;
+            --sky-blue: #38BDF8;
+            --sunny-yellow: #FACC15;
+            --coral-orange: #FB7185;
+            --mint-green: #34D399;
+            --deep-navy: #1E293B;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-cream);
+            background-image: 
+                radial-gradient(#FDE68A 2px, transparent 2px),
+                radial-gradient(#BAE6FD 2px, #FFFDF5 2px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: var(--deep-navy);
+        }
+
+        /* 3D 遊戲按鈕質感 */
+        .btn-3d {
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+            position: relative;
+            top: 0;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.2) !important;
+        }
+
+        .btn-yellow {
+            background: linear-gradient(180deg, #FDE047 0%, #FACC15 100%);
+            box-shadow: 0 5px 0 #CA8A04;
+            color: #713F12;
+        }
+        .btn-blue {
+            background: linear-gradient(180deg, #7DD3FC 0%, #38BDF8 100%);
+            box-shadow: 0 5px 0 #0284C7;
+            color: #0C4A6E;
+        }
+        .btn-green {
+            background: linear-gradient(180deg, #6EE7B7 0%, #10B981 100%);
+            box-shadow: 0 6px 0 #047857;
+            color: #FFFFFF;
+        }
+        .btn-orange {
+            background: linear-gradient(180deg, #FDA4AF 0%, #F43F5E 100%);
+            box-shadow: 0 5px 0 #BE123C;
+            color: #FFFFFF;
+        }
+        .btn-white {
+            background: #FFFFFF;
+            box-shadow: 0 5px 0 #CBD5E1;
+            border: 2px solid #E2E8F0;
+            color: #1E293B;
+        }
+
+        /* 模式切換頁籤 */
+        .mode-tab {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .mode-tab.active {
+            background-color: #0284C7;
+            color: #FFFFFF;
+            transform: scale(1.04);
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+        }
+
+        /* 分數橫線與未知數框呼吸燈 */
+        .fraction-line {
+            height: clamp(4px, 0.6vh, 7px);
+            background-color: #1E293B;
+            border-radius: 999px;
+            width: 100%;
+            min-width: clamp(54px, 7vw, 110px);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7), inset 0 2px 6px rgba(0,0,0,0.08);
+                border-color: #F59E0B;
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(250, 204, 21, 0), inset 0 2px 6px rgba(0,0,0,0.08);
+                border-color: #EA580C;
+            }
+        }
+
+        .unknown-box {
+            animation: pulseGlow 1.8s infinite;
+            background-color: #FEF9C3;
+            border: 4px dashed #F59E0B;
+            color: #D97706;
+            min-width: clamp(56px, 7.5vw, 115px);
+            height: clamp(48px, 7.5vh, 96px);
+            font-size: clamp(1.6rem, 3.8vh, 3.4rem);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            font-weight: 900;
+            transition: all 0.2s ease;
+        }
+
+        .unknown-box.filled {
+            border-style: solid;
+            background-color: #FEF08A;
+            color: #1E293B;
+        }
+
+        .unknown-box.correct {
+            animation: none;
+            background-color: #D1FAE5;
+            border: 4px solid #10B981;
+            color: #047857;
+        }
+
+        .unknown-box.wrong {
+            animation: shake 0.4s ease-in-out;
+            background-color: #FFE4E6;
+            border: 4px solid #F43F5E;
+            color: #BE123C;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* 彩帶粒子畫布 */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* 響應式字體縮放，適配手機至 32 吋大螢幕 */
+        .num-display {
+            font-size: clamp(1.7rem, 4vh, 3.6rem);
+            line-height: 1.1;
+        }
+        .keypad-btn {
+            font-size: clamp(1.35rem, 3.2vh, 2.8rem);
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between p-2 sm:p-3 md:p-4 lg:p-5 select-none">
+
+    <!-- 慶祝彩帶畫布 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 頂部導航與狀態列 -->
+    <header class="w-full max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-2 bg-white/90 backdrop-blur-md px-3 py-2 md:px-5 md:py-2.5 rounded-2xl md:rounded-3xl shadow-md border-2 border-sky-200 shrink-0">
+        <!-- 品牌標題 -->
+        <div class="flex items-center gap-2 md:gap-3">
+            <div class="w-9 h-9 md:w-12 md:h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xl md:text-2xl font-black shadow-sm">
+                🍕
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg md:text-2xl lg:text-3xl font-black text-slate-800 tracking-wide leading-tight">
+                    分數魔法屋
+                </h1>
+                <p class="hidden sm:block text-xs md:text-sm font-bold text-sky-600">約分與擴分視覺大冒險</p>
+            </div>
+        </div>
+
+        <!-- 練習模式切換 -->
+        <div class="flex items-center bg-sky-100/90 p-1 rounded-xl md:rounded-2xl border border-sky-200 order-3 sm:order-2 w-full sm:w-auto justify-around sm:justify-center gap-1">
+            <button onclick="setMode('expand')" id="tab-expand" class="mode-tab active flex-1 sm:flex-initial px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl text-xs sm:text-sm md:text-lg font-bold text-sky-900">
+                ✨ 擴分練習
+            </button>
+            <button onclick="setMode('reduce')" id="tab-reduce" class="mode-tab flex-1 sm:flex-initial px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl text-xs sm:text-sm md:text-lg font-bold text-sky-900">
+                ✂️ 約分練習
+            </button>
+            <button onclick="setMode('mixed')" id="tab-mixed" class="mode-tab flex-1 sm:flex-initial px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl text-xs sm:text-sm md:text-lg font-bold text-sky-900">
+                🏆 綜合挑戰
+            </button>
+        </div>
+
+        <!-- 分數、連勝與音效控制 -->
+        <div class="flex items-center gap-2 md:gap-3 order-2 sm:order-3">
+            <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 px-2.5 py-1 md:px-4 md:py-1.5 rounded-xl md:rounded-2xl">
+                <span class="text-base md:text-2xl">⭐</span>
+                <span id="scoreDisplay" class="text-base md:text-2xl font-black text-amber-800">0</span>
+            </div>
+            <div class="flex items-center gap-1 bg-rose-100 border-2 border-rose-300 px-2.5 py-1 md:px-3.5 md:py-1.5 rounded-xl md:rounded-2xl" title="連續答對">
+                <span class="text-base md:text-2xl">🔥</span>
+                <span id="streakDisplay" class="text-base md:text-2xl font-black text-rose-700">0</span>
+            </div>
+            <button onclick="toggleSound()" id="soundBtn" class="btn-3d btn-white w-9 h-9 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center text-lg md:text-2xl" title="音效開關">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- 主遊戲區：自適應雙欄（手機直向為上下，平板/桌面/32吋螢幕為左右） -->
+    <main class="w-full max-w-[1800px] mx-auto flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 md:gap-4 lg:gap-6 my-2 md:my-3">
+        
+        <!-- 左側舞台：題目算式 + 動態分數圖形 + 教學提示 (佔 7 或 8 欄) -->
+        <section class="lg:col-span-8 bg-white/95 rounded-2xl md:rounded-3xl shadow-lg border-4 border-sky-200 p-2.5 sm:p-4 md:p-5 flex flex-col justify-between min-h-0 relative overflow-hidden">
+            
+            <!-- 頂部工具列：題型標籤、圖形切換、提示按鈕 -->
+            <div class="flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span id="questionBadge" class="px-3 py-1 md:px-4 md:py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-black bg-amber-400 text-amber-950 shadow-sm">
+                        擴分：變小塊、總量不變
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- 切換圓形/長條形 -->
+                    <button onclick="toggleShape()" id="shapeToggleBtn" class="btn-3d btn-blue px-2.5 py-1.5 md:px-4 md:py-2 rounded-xl md:rounded-2xl text-xs sm:text-sm md:text-base font-bold flex items-center gap-1.5">
+                        <span id="shapeIcon">🍫</span>
+                        <span id="shapeText">換長條積木</span>
+                    </button>
+                    <!-- 提示小幫手 -->
+                    <button onclick="toggleHint()" id="hintBtn" class="btn-3d btn-yellow px-2.5 py-1.5 md:px-4 md:py-2 rounded-xl md:rounded-2xl text-xs sm:text-sm md:text-base font-bold flex items-center gap-1">
+                        <span>💡</span>
+                        <span>提示小幫手</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 中央視覺與算式對照舞台 -->
+            <div class="flex-1 min-h-0 grid grid-cols-11 items-center justify-items-center gap-1 sm:gap-2 md:gap-4 my-1">
+                
+                <!-- 左邊：已知分數 + 左圖形 -->
+                <div class="col-span-5 w-full h-full flex flex-col items-center justify-center bg-sky-50/80 rounded-2xl md:rounded-3xl p-2 md:p-3 border-2 border-sky-100">
+                    <!-- 左分數標準寫法 -->
+                    <div class="flex flex-col items-center justify-center mb-1 md:mb-2 shrink-0">
+                        <span id="leftNum" class="num-display font-black text-sky-700">1</span>
+                        <div class="fraction-line my-1"></div>
+                        <span id="leftDen" class="num-display font-black text-slate-800">3</span>
+                    </div>
+                    <!-- 左圖形容器 -->
+                    <div id="leftGraphicBox" class="w-full flex-1 min-h-0 flex items-center justify-center max-h-[160px] sm:max-h-[210px] md:max-h-[280px] lg:max-h-[340px]">
+                        <!-- SVG 動態插入 -->
+                    </div>
+                    <div id="leftCaption" class="text-xs sm:text-sm md:text-lg font-bold text-slate-600 mt-1 shrink-0">
+                        平分成 3 份，取 1 份
+                    </div>
+                </div>
+
+                <!-- 中間：等號與倍數提示橋樑 -->
+                <div class="col-span-1 flex flex-col items-center justify-center h-full">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 rounded-full bg-amber-100 border-4 border-amber-400 flex items-center justify-center text-2xl sm:text-3xl md:text-5xl font-black text-amber-600 shadow-sm">
+                        =
+                    </div>
+                </div>
+
+                <!-- 右邊：題目分數（含未知數） + 右圖形（即時連動預覽） -->
+                <div class="col-span-5 w-full h-full flex flex-col items-center justify-center bg-rose-50/70 rounded-2xl md:rounded-3xl p-2 md:p-3 border-2 border-rose-100">
+                    <!-- 右分數標準寫法 -->
+                    <div class="flex flex-col items-center justify-center mb-1 md:mb-2 shrink-0" id="rightFractionContainer">
+                        <!-- 動態渲染分子、橫線、分母 -->
+                    </div>
+                    <!-- 右圖形容器 -->
+                    <div id="rightGraphicBox" class="w-full flex-1 min-h-0 flex items-center justify-center max-h-[160px] sm:max-h-[210px] md:max-h-[280px] lg:max-h-[340px]">
+                        <!-- SVG 動態插入 -->
+                    </div>
+                    <div id="rightCaption" class="text-xs sm:text-sm md:text-lg font-bold text-slate-600 mt-1 shrink-0">
+                        平分成 15 份，取 ? 份
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部：動態教學提示區 / 回饋訊息橫幅 -->
+            <div id="feedbackBanner" class="w-full rounded-xl md:rounded-2xl bg-slate-100 border-2 border-slate-200 px-3 py-2 md:px-5 md:py-3 flex items-center justify-between gap-2 shrink-0 transition-all">
+                <div class="flex items-center gap-2 md:gap-3 min-w-0">
+                    <span id="feedbackIcon" class="text-xl sm:text-2xl md:text-4xl shrink-0">🦉</span>
+                    <div id="feedbackText" class="text-xs sm:text-sm md:text-lg lg:text-xl font-bold text-slate-700 leading-snug">
+                        觀察左邊和右邊的著色面積，使用右邊數字鍵盤輸入 <span class="text-amber-600 font-black">?</span> 的數字吧！
+                    </div>
+                </div>
+                <button id="nextBtn" onclick="nextQuestion()" class="hidden btn-3d btn-green px-3 py-1.5 md:px-5 md:py-2.5 rounded-xl md:rounded-2xl text-sm md:text-xl font-black shrink-0 animate-bounce">
+                    下一題 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- 右側舞台：超大觸控數字小鍵盤 (佔 4 欄) -->
+        <aside class="lg:col-span-4 bg-white/95 rounded-2xl md:rounded-3xl shadow-lg border-4 border-amber-200 p-2.5 sm:p-3.5 md:p-5 flex flex-col justify-between min-h-0">
+            
+            <!-- 鍵盤上方：當前輸入顯示與說明 -->
+            <div class="hidden lg:flex items-center justify-between bg-amber-50 border-2 border-amber-200 rounded-2xl px-4 py-2.5 mb-2 shrink-0">
+                <span class="text-base xl:text-xl font-bold text-amber-900">輸入答案：</span>
+                <span id="keypadPreview" class="text-2xl xl:text-4xl font-black text-orange-600 tracking-wider">?</span>
+            </div>
+
+            <!-- 數字鍵盤網格 (4列 x 3欄，在手機上緊湊排列，在大螢幕上寬大好按) -->
+            <div class="grid grid-cols-4 lg:grid-cols-3 gap-1.5 sm:gap-2 md:gap-3 flex-1 min-h-0">
+                <!-- 1 ~ 9 -->
+                <button onclick="pressDigit('1')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">1</button>
+                <button onclick="pressDigit('2')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">2</button>
+                <button onclick="pressDigit('3')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">3</button>
+                <!-- 手機版將清除放右側，大螢幕放最下排 -->
+                <button onclick="clearInput()" class="lg:hidden btn-3d btn-orange rounded-xl font-black text-base sm:text-xl flex items-center justify-center">清除</button>
+
+                <button onclick="pressDigit('4')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">4</button>
+                <button onclick="pressDigit('5')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">5</button>
+                <button onclick="pressDigit('6')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">6</button>
+                <button onclick="backspaceInput()" class="lg:hidden btn-3d btn-yellow rounded-xl font-black text-lg sm:text-2xl flex items-center justify-center">⌫</button>
+
+                <button onclick="pressDigit('7')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">7</button>
+                <button onclick="pressDigit('8')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">8</button>
+                <button onclick="pressDigit('9')" class="btn-3d btn-white keypad-btn rounded-xl md:rounded-2xl font-black flex items-center justify-center">9</button>
+                <button onclick="pressDigit('0')" class="lg:hidden btn-3d btn-white keypad-btn rounded-xl font-black flex items-center justify-center">0</button>
+
+                <!-- 大螢幕專用第4排：清除、0、退格 -->
+                <button onclick="clearInput()" class="hidden lg:flex btn-3d btn-orange rounded-2xl font-black text-xl xl:text-2xl items-center justify-center">清除 C</button>
+                <button onclick="pressDigit('0')" class="hidden lg:flex btn-3d btn-white keypad-btn rounded-2xl font-black items-center justify-center">0</button>
+                <button onclick="backspaceInput()" class="hidden lg:flex btn-3d btn-yellow rounded-2xl font-black text-2xl xl:text-3xl items-center justify-center">⌫</button>
+            </div>
+
+            <!-- 確認送出大按鈕 -->
+            <button id="submitBtn" onclick="checkAnswer()" class="btn-3d btn-green w-full mt-2 md:mt-3 py-2.5 sm:py-3 md:py-4 lg:py-5 rounded-xl md:rounded-2xl text-lg sm:text-xl md:text-2xl lg:text-3xl font-black tracking-wider flex items-center justify-center gap-2 shrink-0">
+                <span>✅</span>
+                <span>送出答案</span>
+            </button>
+        </aside>
+    </main>
+
+    <script>
+        /**
+         * Web Audio API 音效合成器 (無需外部音檔)
+         */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playTone(freq, type, duration, delay = 0, vol = 0.2) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration);
+                } catch (e) {}
+            }
+            tap() {
+                this.playTone(520, 'sine', 0.08, 0, 0.15);
+            }
+            clear() {
+                this.playTone(340, 'triangle', 0.1, 0, 0.15);
+            }
+            correct() {
+                // 歡快三和弦琶音
+                this.playTone(523.25, 'triangle', 0.18, 0, 0.22);    // C5
+                this.playTone(659.25, 'triangle', 0.18, 0.09, 0.22); // E5
+                this.playTone(783.99, 'triangle', 0.22, 0.18, 0.22); // G5
+                this.playTone(1046.5, 'sine', 0.4, 0.27, 0.25);      // C6
+            }
+            wrong() {
+                // 溫和提示音
+                this.playTone(280, 'sine', 0.18, 0, 0.2);
+                this.playTone(230, 'sine', 0.28, 0.15, 0.2);
+            }
+            hint() {
+                this.playTone(660, 'sine', 0.12, 0, 0.15);
+                this.playTone(880, 'sine', 0.2, 0.1, 0.15);
+            }
+        }
+        const sfx = new SoundFX();
+
+        /**
+         * 遊戲核心狀態
+         */
+        const state = {
+            mode: 'expand',      // 'expand' (擴分), 'reduce' (約分), 'mixed' (綜合)
+            shape: 'pie',        // 'pie' (圓形披薩), 'bar' (長條積木)
+            score: 0,
+            streak: 0,
+            userInput: '',
+            isSolved: false,
+            hintShown: false,
+            question: null,
+            lastQuestionKey: ''
+        };
+
+        // 國小中高年級精選最簡分數基底 (確保圖形切割清晰易辨識)
+        const BASE_FRACTIONS = [
+            { n: 1, d: 2 },
+            { n: 1, d: 3 }, { n: 2, d: 3 },
+            { n: 1, d: 4 }, { n: 3, d: 4 },
+            { n: 1, d: 5 }, { n: 2, d: 5 }, { n: 3, d: 5 }, { n: 4, d: 5 },
+            { n: 1, d: 6 }, { n: 5, d: 6 },
+            { n: 3, d: 8 }, { n: 5, d: 8 }
+        ];
+
+        /**
+         * 產生新題目
+         */
+        function generateQuestion() {
+            let qType = state.mode;
+            if (qType === 'mixed') {
+                qType = Math.random() < 0.5 ? 'expand' : 'reduce';
+            }
+
+            let base, factor, leftN, leftD, rightN, rightD, unknownPos, answer, key;
+
+            // 避免連續出現完全相同的題目
+            let attempts = 0;
+            do {
+                base = BASE_FRACTIONS[Math.floor(Math.random() * BASE_FRACTIONS.length)];
+                // 選擇倍數 (讓分母不超過 24，確保圓形與長條切割在手機上也清晰)
+                const validFactors = [2, 3, 4, 5].filter(f => base.d * f <= 20);
+                factor = validFactors[Math.floor(Math.random() * validFactors.length)] || 2;
+
+                if (qType === 'expand') {
+                    // 擴分：左邊最簡分數，右邊放大 factor 倍
+                    leftN = base.n;
+                    leftD = base.d;
+                    rightN = base.n * factor;
+                    rightD = base.d * factor;
+                } else {
+                    // 約分：左邊較大分數，右邊約分除以 factor
+                    leftN = base.n * factor;
+                    leftD = base.d * factor;
+                    rightN = base.n;
+                    rightD = base.d;
+                }
+
+                // 隨機決定未知數在分子 ('num') 或分母 ('den')
+                unknownPos = Math.random() < 0.5 ? 'num' : 'den';
+                answer = unknownPos === 'num' ? rightN : rightD;
+                key = `${qType}-${leftN}/${leftD}-${rightN}/${rightD}-${unknownPos}`;
+                attempts++;
+            } while (key === state.lastQuestionKey && attempts < 10);
+
+            state.lastQuestionKey = key;
+            state.question = {
+                type: qType,
+                factor,
+                leftN,
+                leftD,
+                rightN,
+                rightD,
+                unknownPos,
+                answer
+            };
+
+            // 每 2 題自動切換或維持使用者偏好的圖形，第一題預設圓形，讓學生兩種都體驗
+            state.userInput = '';
+            state.isSolved = false;
+            state.hintShown = false;
+
+            renderAll();
+        }
+
+        /**
+         * 渲染整個畫面
+         */
+        function renderAll() {
+            const q = state.question;
+
+            // 1. 更新題型徽章
+            const badge = document.getElementById('questionBadge');
+            if (q.type === 'expand') {
+                badge.textContent = '✨ 擴分：切得更細、總量一樣多';
+                badge.className = 'px-3 py-1 md:px-4 md:py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-black bg-amber-300 text-amber-950 shadow-sm';
+            } else {
+                badge.textContent = '✂️ 約分：合併成大塊、總量一樣多';
+                badge.className = 'px-3 py-1 md:px-4 md:py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-black bg-emerald-300 text-emerald-950 shadow-sm';
+            }
+
+            // 2. 更新左邊分數
+            document.getElementById('leftNum').textContent = q.leftN;
+            document.getElementById('leftDen').textContent = q.leftD;
+            document.getElementById('leftCaption').textContent = `平分成 ${q.leftD} 份，塗 ${q.leftN} 份`;
+
+            // 3. 更新右邊分數 (含發光未知數框)
+            const rightContainer = document.getElementById('rightFractionContainer');
+            const displayVal = state.userInput === '' ? '?' : state.userInput;
+            const boxStateClass = state.isSolved
+                ? 'unknown-box correct'
+                : (state.userInput !== '' ? 'unknown-box filled' : 'unknown-box');
+
+            if (q.unknownPos === 'num') {
+                rightContainer.innerHTML = `
+                    <div id="unknownTarget" class="${boxStateClass}">${displayVal}</div>
+                    <div class="fraction-line my-1"></div>
+                    <span class="num-display font-black text-slate-800">${q.rightD}</span>
+                `;
+            } else {
+                rightContainer.innerHTML = `
+                    <span class="num-display font-black text-rose-600">${q.rightN}</span>
+                    <div class="fraction-line my-1"></div>
+                    <div id="unknownTarget" class="${boxStateClass}">${displayVal}</div>
+                `;
+            }
+
+            // 鍵盤預覽同步
+            document.getElementById('keypadPreview').textContent = displayVal;
+
+            // 4. 計算右邊圖形的動態顯示數值（讓學生輸入時看到即時面積變化！）
+            let previewRightN = q.rightN;
+            let previewRightD = q.rightD;
+            const typedNum = parseInt(state.userInput, 10);
+
+            if (!state.isSolved) {
+                if (q.unknownPos === 'num') {
+                    // 未知數在分子：若尚未輸入，先顯示 0 份塗色（或虛線輪廓），輸入後即時塗色！
+                    previewRightN = (!isNaN(typedNum)) ? typedNum : 0;
+                    document.getElementById('rightCaption').textContent = 
+                        `平分成 ${q.rightD} 份，塗 ${!isNaN(typedNum) ? typedNum : '?'} 份`;
+                } else {
+                    // 未知數在分母：若尚未輸入，先以分子數或基準展示，輸入分母後即時重新切割！
+                    if (!isNaN(typedNum) && typedNum >= 1 && typedNum <= 36) {
+                        previewRightD = typedNum;
+                    } else {
+                        previewRightD = 0; // 尚未決定切幾份
+                    }
+                    document.getElementById('rightCaption').textContent = 
+                        `平分成 ${!isNaN(typedNum) ? typedNum : '?'} 份，塗 ${q.rightN} 份`;
+                }
+            } else {
+                document.getElementById('rightCaption').textContent = `平分成 ${q.rightD} 份，塗 ${q.rightN} 份`;
+            }
+
+            // 5. 繪製左右圖形 (SVG)
+            const leftBox = document.getElementById('leftGraphicBox');
+            const rightBox = document.getElementById('rightGraphicBox');
+
+            if (state.shape === 'pie') {
+                leftBox.innerHTML = createPieSVG(q.leftD, q.leftN, '#38BDF8', '#E0F2FE', null);
+                rightBox.innerHTML = createPieSVG(
+                    previewRightD,
+                    previewRightN,
+                    state.isSolved ? '#10B981' : '#FB7185',
+                    '#FFE4E6',
+                    q.type === 'expand' ? q.leftD : null // 擴分時在右圖疊加左圖的粗分割線，超直觀！
+                );
+            } else {
+                leftBox.innerHTML = createBarSVG(q.leftD, q.leftN, '#38BDF8', '#E0F2FE', null);
+                rightBox.innerHTML = createBarSVG(
+                    previewRightD,
+                    previewRightN,
+                    state.isSolved ? '#10B981' : '#FB7185',
+                    '#FFE4E6',
+                    q.type === 'expand' ? q.leftD : null
+                );
+            }
+
+            // 6. 重設底部回饋區（若尚未答對且未開提示）
+            if (!state.isSolved && !state.hintShown) {
+                setFeedback(
+                    'neutral',
+                    '🦉',
+                    `觀察左邊和右邊的塗色大小，用數字鍵盤輸入 <span class="text-amber-600 font-black">?</span> 讓兩邊一樣多！`,
+                    false
+                );
+            }
+        }
+
+        /**
+         * 動態產生圓形披薩/派餅 SVG
+         * @param {number} totalSlices 分母（總份數）
+         * @param {number} filledSlices 分子（塗色份數）
+         * @param {string} fillColor 塗色顏色
+         * @param {string} emptyColor 空白底色
+         * @param {number|null} guideDivisions 輔助基準大格線（幫助學生看出 1 大格 = N 小格）
+         */
+        function createPieSVG(totalSlices, filledSlices, fillColor, emptyColor, guideDivisions) {
+            const size = 240;
+            const cx = 120;
+            const cy = 120;
+            const r = 104;
+
+            // 尚未輸入分母時的提示圓
+            if (!totalSlices || totalSlices <= 0) {
+                return `
+                <svg viewBox="0 0 ${size} ${size}" class="w-full h-full max-w-[230px] max-h-[230px] drop-shadow-sm">
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="4" stroke-dasharray="10 6"/>
+                    <text x="${cx}" y="${cy + 8}" text-anchor="middle" fill="#E11D48" font-size="22" font-weight="900">請輸入分母</text>
+                </svg>`;
+            }
+
+            let paths = '';
+            const safeFilled = Math.max(0, Math.min(filledSlices, totalSlices));
+
+            if (totalSlices === 1) {
+                paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${safeFilled >= 1 ? fillColor : emptyColor}" stroke="#1E293B" stroke-width="3"/>`;
+            } else {
+                for (let i = 0; i < totalSlices; i++) {
+                    // 從正上方 (-90度) 開始順時針繪製
+                    const startAngle = (i * 2 * Math.PI) / totalSlices - Math.PI / 2;
+                    const endAngle = ((i + 1) * 2 * Math.PI) / totalSlices - Math.PI / 2;
+
+                    const x1 = cx + r * Math.cos(startAngle);
+                    const y1 = cy + r * Math.sin(startAngle);
+                    const x2 = cx + r * Math.cos(endAngle);
+                    const y2 = cy + r * Math.sin(endAngle);
+
+                    const largeArcFlag = (endAngle - startAngle) > Math.PI ? 1 : 0;
+                    const isFilled = i < safeFilled;
+
+                    const d = [
+                        `M ${cx} ${cy}`,
+                        `L ${x1.toFixed(2)} ${y1.toFixed(2)}`,
+                        `A ${r} ${r} 0 ${largeArcFlag} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+                        'Z'
+                    ].join(' ');
+
+                    paths += `<path d="${d}" fill="${isFilled ? fillColor : emptyColor}" stroke="#334155" stroke-width="${totalSlices > 12 ? 1.8 : 2.5}" stroke-linejoin="round"/>`;
+                }
+            }
+
+            // 如果有超出分母的假分數輸入提示（視覺化警示）
+            if (filledSlices > totalSlices) {
+                paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#EF4444" stroke-width="6"/>`;
+            }
+
+            // 疊加基準大格線（例如擴分時，顯示原本 3 等份的粗線，學生立刻秒懂！）
+            let guideLines = '';
+            if (guideDivisions && guideDivisions > 1 && totalSlices % guideDivisions === 0) {
+                for (let j = 0; j < guideDivisions; j++) {
+                    const angle = (j * 2 * Math.PI) / guideDivisions - Math.PI / 2;
+                    const gx = cx + r * Math.cos(angle);
+                    const gy = cy + r * Math.sin(angle);
+                    guideLines += `<line x1="${cx}" y1="${cy}" x2="${gx.toFixed(2)}" y2="${gy.toFixed(2)}" stroke="#0F172A" stroke-width="4" stroke-dasharray="6 4" opacity="0.75"/>`;
+                }
+            }
+
+            // 外框圓環
+            const outerRing = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1E293B" stroke-width="4"/>`;
+
+            return `
+            <svg viewBox="0 0 ${size} ${size}" class="w-full h-full max-w-[230px] max-h-[230px] drop-shadow-sm transition-transform duration-300">
+                ${paths}
+                ${guideLines}
+                ${outerRing}
+            </svg>`;
+        }
+
+        /**
+         * 動態產生長方形巧克力條/分數板 SVG
+         */
+        function createBarSVG(totalParts, filledParts, fillColor, emptyColor, guideDivisions) {
+            const w = 280;
+            const h = 130;
+            const pad = 10;
+            const barW = w - pad * 2;
+            const barH = h - pad * 2;
+
+            if (!totalParts || totalParts <= 0) {
+                return `
+                <svg viewBox="0 0 ${w} ${h}" class="w-full h-full max-w-[280px] max-h-[140px]">
+                    <rect x="${pad}" y="${pad}" width="${barW}" height="${barH}" rx="12" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="4" stroke-dasharray="10 6"/>
+                    <text x="${w/2}" y="${h/2 + 7}" text-anchor="middle" fill="#E11D48" font-size="22" font-weight="900">請輸入分母</text>
+                </svg>`;
+            }
+
+            const cellW = barW / totalParts;
+            const safeFilled = Math.max(0, Math.min(filledParts, totalParts));
+            let cells = '';
+
+            for (let i = 0; i < totalParts; i++) {
+                const x = pad + i * cellW;
+                const isFilled = i < safeFilled;
+                cells += `<rect x="${x.toFixed(2)}" y="${pad}" width="${cellW.toFixed(2)}" height="${barH}" fill="${isFilled ? fillColor : emptyColor}" stroke="#334155" stroke-width="${totalParts > 12 ? 1.5 : 2.5}"/>`;
+            }
+
+            // 疊加基準大格粗線
+            let guideLines = '';
+            if (guideDivisions && guideDivisions > 1 && totalParts % guideDivisions === 0) {
+                const groupW = barW / guideDivisions;
+                for (let j = 1; j < guideDivisions; j++) {
+                    const gx = pad + j * groupW;
+                    guideLines += `<line x1="${gx.toFixed(2)}" y1="${pad - 3}" x2="${gx.toFixed(2)}" y2="${pad + barH + 3}" stroke="#0F172A" stroke-width="4.5" stroke-dasharray="6 4"/>`;
+                }
+            }
+
+            const outerRect = `<rect x="${pad}" y="${pad}" width="${barW}" height="${barH}" rx="8" fill="none" stroke="#1E293B" stroke-width="4"/>`;
+
+            return `
+            <svg viewBox="0 0 ${w} ${h}" class="w-full h-full max-w-[290px] max-h-[145px] drop-shadow-sm">
+                ${cells}
+                ${guideLines}
+                ${outerRect}
+            </svg>`;
+        }
+
+        /**
+         * 數字小鍵盤輸入操作
+         */
+        function pressDigit(digit) {
+            if (state.isSolved) return;
+            sfx.tap();
+            // 限制最多輸入 2 位數（國小分數擴約分通常在 99 以內）
+            if (state.userInput.length >= 2) {
+                state.userInput = digit;
+            } else {
+                if (state.userInput === '0') {
+                    state.userInput = digit;
+                } else {
+                    state.userInput += digit;
+                }
+            }
+            renderAll();
+        }
+
+        function backspaceInput() {
+            if (state.isSolved) return;
+            sfx.clear();
+            state.userInput = state.userInput.slice(0, -1);
+            renderAll();
+        }
+
+        function clearInput() {
+            if (state.isSolved) return;
+            sfx.clear();
+            state.userInput = '';
+            renderAll();
+        }
+
+        /**
+         * 驗證答案並給予教學級回饋
+         */
+        function checkAnswer() {
+            if (state.isSolved) {
+                nextQuestion();
+                return;
+            }
+
+            if (state.userInput === '') {
+                sfx.wrong();
+                const target = document.getElementById('unknownTarget');
+                if (target) {
+                    target.classList.remove('wrong');
+                    void target.offsetWidth;
+                    target.classList.add('wrong');
+                }
+                setFeedback('warning', '🤔', '你還沒輸入數字喔！請按右邊的數字鍵盤填入答案。', false);
+                return;
+            }
+
+            const userVal = parseInt(state.userInput, 10);
+            const q = state.question;
+
+            if (userVal === q.answer) {
+                // 答對！
+                state.isSolved = true;
+                state.score += 10;
+                state.streak += 1;
+                document.getElementById('scoreDisplay').textContent = state.score;
+                document.getElementById('streakDisplay').textContent = state.streak;
+
+                sfx.correct();
+                launchConfetti();
+                renderAll();
+
+                const opText = q.type === 'expand'
+                    ? `分子和分母同時 <span class="text-emerald-700 font-black">× ${q.factor}</span>`
+                    : `分子和分母同時 <span class="text-emerald-700 font-black">÷ ${q.factor}</span>`;
+
+                setFeedback(
+                    'success',
+                    '🎉',
+                    `太棒了！<span class="font-black text-emerald-800">${q.leftN}/${q.leftD} = ${q.rightN}/${q.rightD}</span>（${opText}），兩邊塗色面積完全一樣大！`,
+                    true
+                );
+            } else {
+                // 答錯，給予圖形比例對照提示
+                state.streak = 0;
+                document.getElementById('streakDisplay').textContent = 0;
+                sfx.wrong();
+
+                const target = document.getElementById('unknownTarget');
+                if (target) {
+                    target.classList.remove('wrong');
+                    void target.offsetWidth;
+                    target.classList.add('wrong');
+                }
+
+                let hintMsg = '';
+                if (userVal === 0) {
+                    hintMsg = '分子或分母不能是 0 喔！再試試看。';
+                } else if (q.unknownPos === 'num') {
+                    if (userVal < q.answer) {
+                        hintMsg = `右邊塗了 ${userVal} 塊，看起來比左邊「少」了一點喔！再多塗幾塊試試看。`;
+                    } else {
+                        hintMsg = `右邊塗了 ${userVal} 塊，超過左邊的塗色大小了！減少一點試試看。`;
+                    }
+                } else {
+                    hintMsg = `如果分母是 ${userVal}，右邊塗色比例就跟左邊不一樣囉！想想看分母變成了幾倍？`;
+                }
+
+                setFeedback('error', '💪', hintMsg, false);
+            }
+        }
+
+        /**
+         * 提示小幫手：明確指出同乘或同除的倍數關係
+         */
+        function toggleHint() {
+            sfx.hint();
+            state.hintShown = true;
+            const q = state.question;
+            let explanation = '';
+
+            if (q.type === 'expand') {
+                if (q.unknownPos === 'num') {
+                    explanation = `💡 擴分秘訣：分母從 <b>${q.leftD}</b> 變成 <b>${q.rightD}</b>（乘以 <span class="text-rose-600 font-black">${q.factor}</span>），所以分子 <b>${q.leftN}</b> 也要 <span class="text-rose-600 font-black">× ${q.factor}</span> 喔！`;
+                } else {
+                    explanation = `💡 擴分秘訣：分子從 <b>${q.leftN}</b> 變成 <b>${q.rightN}</b>（乘以 <span class="text-rose-600 font-black">${q.factor}</span>），所以分母 <b>${q.leftD}</b> 也要 <span class="text-rose-600 font-black">× ${q.factor}</span> 喔！`;
+                }
+            } else {
+                if (q.unknownPos === 'num') {
+                    explanation = `💡 約分秘訣：分母從 <b>${q.leftD}</b> 變成 <b>${q.rightD}</b>（除以 <span class="text-rose-600 font-black">${q.factor}</span>），所以分子 <b>${q.leftN}</b> 也要 <span class="text-rose-600 font-black">÷ ${q.factor}</span> 喔！`;
+                } else {
+                    explanation = `💡 約分秘訣：分子從 <b>${q.leftN}</b> 變成 <b>${q.rightN}</b>（除以 <span class="text-rose-600 font-black">${q.factor}</span>），所以分母 <b>${q.leftD}</b> 也要 <span class="text-rose-600 font-black">÷ ${q.factor}</span> 喔！`;
+                }
+            }
+
+            setFeedback('hint', '🪄', explanation, state.isSolved);
+        }
+
+        /**
+         * 更新底部回饋橫幅樣式與內容
+         */
+        function setFeedback(type, icon, htmlText, showNext) {
+            const banner = document.getElementById('feedbackBanner');
+            const iconEl = document.getElementById('feedbackIcon');
+            const textEl = document.getElementById('feedbackText');
+            const nextBtn = document.getElementById('nextBtn');
+
+            const styles = {
+                neutral: 'bg-slate-100 border-slate-200 text-slate-700',
+                hint: 'bg-amber-50 border-amber-300 text-amber-950',
+                success: 'bg-emerald-100 border-emerald-400 text-emerald-950',
+                error: 'bg-rose-50 border-rose-300 text-rose-900',
+                warning: 'bg-orange-50 border-orange-300 text-orange-900'
+            };
+
+            banner.className = `w-full rounded-xl md:rounded-2xl border-2 px-3 py-2 md:px-5 md:py-3 flex items-center justify-between gap-2 shrink-0 transition-all ${styles[type] || styles.neutral}`;
+            iconEl.textContent = icon;
+            textEl.innerHTML = htmlText;
+
+            if (showNext) {
+                nextBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.add('hidden');
+            }
+        }
+
+        /**
+         * 切換練習模式
+         */
+        function setMode(newMode) {
+            sfx.tap();
+            state.mode = newMode;
+            ['expand', 'reduce', 'mixed'].forEach(m => {
+                const el = document.getElementById(`tab-${m}`);
+                if (m === newMode) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+            generateQuestion();
+        }
+
+        /**
+         * 切換圓形披薩 vs 長條積木
+         */
+        function toggleShape() {
+            sfx.tap();
+            state.shape = state.shape === 'pie' ? 'bar' : 'pie';
+            const icon = document.getElementById('shapeIcon');
+            const text = document.getElementById('shapeText');
+            if (state.shape === 'pie') {
+                icon.textContent = '🍫';
+                text.textContent = '換長條積木';
+            } else {
+                icon.textContent = '🍕';
+                text.textContent = '換圓形披薩';
+            }
+            renderAll();
+        }
+
+        function nextQuestion() {
+            sfx.tap();
+            generateQuestion();
+        }
+
+        function toggleSound() {
+            sfx.enabled = !sfx.enabled;
+            document.getElementById('soundBtn').textContent = sfx.enabled ? '🔊' : '🔇';
+            if (sfx.enabled) sfx.tap();
+        }
+
+        /**
+         * 實體鍵盤支援（方便電腦或接鍵盤的電子白板操作）
+         */
+        window.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                pressDigit(e.key);
+            } else if (e.key === 'Backspace') {
+                backspaceInput();
+            } else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') {
+                clearInput();
+            } else if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        /**
+         * 慶祝彩帶動畫
+         */
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#FACC15', '#38BDF8', '#FB7185', '#34D399', '#A78BFA', '#FB923C'];
+            const particles = [];
+
+            for (let i = 0; i < 65; i++) {
+                particles.push({
+                    x: canvas.width * 0.5 + (Math.random() - 0.5) * 200,
+                    y: canvas.height * 0.45,
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 1) * 14 - 4,
+                    size: Math.random() * 10 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    alpha: 1
+                });
+            }
+
+            let frame = 0;
+            function animateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.45; // 重力
+                    p.rotation += p.vRot;
+                    p.alpha -= 0.015;
+
+                    if (p.alpha > 0) {
+                        active = true;
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.rotation * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                        ctx.restore();
+                    }
+                }
+
+                frame++;
+                if (active && frame < 90) {
+                    requestAnimationFrame(animateConfetti);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            requestAnimationFrame(animateConfetti);
+        }
+
+        // 初始化遊戲
+        window.onload = function () {
+            generateQuestion();
+        };
+    </script>
+</body>
+</html>

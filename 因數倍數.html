@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>國小數學王國：因數與倍數大冒險</title>
+    <!-- 引入 Tailwind CSS 與 Google Fonts (Noto Sans TC & Fredoka) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 基礎字體與自適應變數設定 */
+        :root {
+            --bg-sky: #E0F2FE;
+            --card-white: #FFFFFF;
+            --sun-yellow: #FACC15;
+            --sun-dark: #EAB308;
+            --grass-green: #4ADE80;
+            --grass-dark: #16A34A;
+            --coral-orange: #FB7185;
+            --coral-dark: #E11D48;
+            --ocean-blue: #38BDF8;
+            --ocean-dark: #0284C7;
+            --purple-magic: #A78BFA;
+            --text-main: #1E293B;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-sky);
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.8) 0%, transparent 20%),
+                radial-gradient(circle at 85% 25%, rgba(255, 255, 255, 0.7) 0%, transparent 25%),
+                linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 60%, #DCFCE7 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .num-font {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+        }
+
+        /* 動態流體字體大小 (支援手機到32吋大螢幕) */
+        .title-fluid {
+            font-size: clamp(1.35rem, 2.5vw, 2.75rem);
+        }
+        .subtitle-fluid {
+            font-size: clamp(1rem, 1.5vw, 1.6rem);
+        }
+        .body-fluid {
+            font-size: clamp(0.95rem, 1.3vw, 1.4rem);
+        }
+        .btn-fluid {
+            font-size: clamp(1rem, 1.4vw, 1.5rem);
+        }
+
+        /* 3D 彈跳按鈕效果 (適合大螢幕觸控與小孩點擊) */
+        .btn-3d {
+            transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+            border-bottom-width: 6px;
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+        .btn-3d:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 卡片陰影與圓角 */
+        .game-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: clamp(1.25rem, 2vw, 2.25rem);
+            box-shadow: 0 12px 28px -6px rgba(14, 116, 144, 0.15), 0 4px 10px -2px rgba(14, 116, 144, 0.08);
+            border: 4px solid #FFFFFF;
+        }
+
+        /* 積木動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .block-item {
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18), inset 0 3px 0 rgba(255,255,255,0.45);
+        }
+
+        /* 青蛙跳躍拋物線動畫 */
+        @keyframes frogJump {
+            0% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-28px) scale(1.25); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .frog-jumping {
+            animation: frogJump 0.45s cubic-bezier(0.28, 0.84, 0.42, 1);
+        }
+
+        /* 搖晃提示 (答錯時的溫柔回饋) */
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-5px); }
+        }
+        .shake-gentle {
+            animation: gentleShake 0.4s ease-in-out;
+        }
+
+        /* 彩帶畫布 */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* 自訂捲軸 (美觀且不佔空間) */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #7DD3FC;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-6">
+
+    <!-- 慶祝彩帶畫布 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 頂部導覽列：品牌標題、模式切換、老師小幫手與音效控制 -->
+    <header class="w-full max-w-[1600px] mx-auto mb-3 sm:mb-5">
+        <div class="game-card px-3 py-2.5 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+            
+            <!-- 左側：老師頭像與標題 -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="w-11 h-11 sm:w-14 sm:h-14 lg:w-16 lg:h-16 bg-amber-300 rounded-2xl flex items-center justify-center border-2 border-amber-500 shadow-inner shrink-0">
+                    <!-- 可愛貓頭鷹老師 SVG -->
+                    <svg viewBox="0 0 100 100" class="w-9 h-9 sm:w-12 sm:h-12">
+                        <circle cx="50" cy="54" r="38" fill="#F59E0B"/>
+                        <path d="M22 25 L35 38 L18 45 Z" fill="#D97706"/>
+                        <path d="M78 25 L65 38 L82 45 Z" fill="#D97706"/>
+                        <ellipse cx="50" cy="64" rx="24" ry="22" fill="#FEF3C7"/>
+                        <circle cx="36" cy="48" r="13" fill="#FFF" stroke="#1E293B" stroke-width="3"/>
+                        <circle cx="64" cy="48" r="13" fill="#FFF" stroke="#1E293B" stroke-width="3"/>
+                        <line x1="49" y1="48" x2="51" y2="48" stroke="#1E293B" stroke-width="4"/>
+                        <circle cx="36" cy="48" r="5" fill="#1E293B"/>
+                        <circle cx="64" cy="48" r="5" fill="#1E293B"/>
+                        <circle cx="38" cy="46" r="1.8" fill="#FFF"/>
+                        <circle cx="66" cy="46" r="1.8" fill="#FFF"/>
+                        <polygon points="45,56 55,56 50,65" fill="#EA580C"/>
+                        <path d="M25 22 L50 12 L75 22 L50 30 Z" fill="#1E293B"/>
+                        <rect x="46" y="10" width="8" height="4" fill="#FACC15"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="title-fluid font-black text-sky-900 tracking-wide leading-tight">
+                        因數與倍數大冒險
+                    </h1>
+                    <p class="text-xs sm:text-sm lg:text-base font-bold text-sky-600 hidden sm:block">
+                        跟著貓頭鷹老師一起動手玩數學！
+                    </p>
+                </div>
+            </div>
+
+            <!-- 中間：三大關卡模式切換按鈕 -->
+            <nav class="flex items-center gap-1.5 sm:gap-3 order-3 lg:order-2 w-full lg:w-auto justify-center pt-1 lg:pt-0 border-t lg:border-t-0 border-sky-100">
+                <button onclick="switchMode('blocks')" id="tab-blocks" class="mode-tab btn-3d flex-1 lg:flex-initial px-3 py-2 sm:px-5 sm:py-3 rounded-2xl font-black btn-fluid flex items-center justify-center gap-1.5 bg-amber-400 border-amber-600 text-amber-950 shadow-md">
+                    <span>🧱</span><span>積木排排站</span>
+                </button>
+                <button onclick="switchMode('frogs')" id="tab-frogs" class="mode-tab btn-3d flex-1 lg:flex-initial px-3 py-2 sm:px-5 sm:py-3 rounded-2xl font-black btn-fluid flex items-center justify-center gap-1.5 bg-white border-slate-300 text-slate-600 hover:bg-emerald-50">
+                    <span>🐸</span><span>青蛙跳跳樂</span>
+                </button>
+                <button onclick="switchMode('quiz')" id="tab-quiz" class="mode-tab btn-3d flex-1 lg:flex-initial px-3 py-2 sm:px-5 sm:py-3 rounded-2xl font-black btn-fluid flex items-center justify-center gap-1.5 bg-white border-slate-300 text-slate-600 hover:bg-rose-50">
+                    <span>🏆</span><span>數學大挑戰</span>
+                </button>
+            </nav>
+
+            <!-- 右側：老師小幫手(觀念小卡) & 音效開關 -->
+            <div class="flex items-center gap-2 sm:gap-3 order-2 lg:order-3">
+                <button onclick="toggleCheatSheet(true)" class="btn-3d bg-purple-500 hover:bg-purple-400 border-purple-700 text-white font-black px-3 py-2 sm:px-4 sm:py-3 rounded-2xl text-sm sm:text-base lg:text-lg flex items-center gap-1.5 shadow-md">
+                    <span>📖</span><span>觀念小抄</span>
+                </button>
+                <button onclick="toggleSound()" id="sound-btn" aria-label="切換音效" class="btn-3d bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-800 font-black p-2.5 sm:p-3.5 rounded-2xl text-lg sm:text-xl shadow-sm">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主遊戲舞台區域 (自適應高度與寬度) -->
+    <main class="w-full max-w-[1600px] mx-auto flex-1 flex flex-col">
+
+        <!-- =========================================================
+             模式一：【積木排排站】（因數視覺化理解）
+        ========================================================= -->
+        <section id="section-blocks" class="game-section flex-1 flex flex-col gap-3 sm:gap-5">
+            <!-- 老師任務提示橫幅 -->
+            <div class="game-card p-3 sm:p-5 bg-gradient-to-r from-amber-50 to-yellow-50 border-amber-200 flex flex-col md:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3 text-center md:text-left">
+                    <span class="text-3xl sm:text-4xl lg:text-5xl">💡</span>
+                    <div>
+                        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                            <span class="bg-amber-400 text-amber-950 font-black px-3 py-0.5 rounded-full text-xs sm:text-sm">因數探險</span>
+                            <h2 class="subtitle-fluid font-black text-slate-800">
+                                把 <span id="block-target-num" class="num-font text-2xl sm:text-4xl text-rose-600 mx-1 underline decoration-wavy decoration-amber-400">12</span> 顆糖果積木，排成整齊的長方形！
+                            </h2>
+                        </div>
+                        <p id="block-teacher-msg" class="body-fluid text-slate-600 font-bold mt-1">
+                            試試看調整「排成幾排」，只要剛好排滿、沒有多出來也沒有缺角，就找到因數囉！
+                        </p>
+                    </div>
+                </div>
+                <!-- 換題按鈕 -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <select id="block-level-select" onchange="initBlocksGame(parseInt(this.value))" class="bg-white border-2 border-amber-400 rounded-xl px-3 py-2 font-black text-slate-700 text-sm sm:text-base lg:text-lg cursor-pointer">
+                        <option value="6">數字 6 (暖身)</option>
+                        <option value="8">數字 8 (簡單)</option>
+                        <option value="12" selected>數字 12 (經典)</option>
+                        <option value="16">數字 16 (挑戰)</option>
+                        <option value="18">數字 18 (進階)</option>
+                        <option value="20">數字 20 (高手)</option>
+                        <option value="24">數字 24 (大師)</option>
+                    </select>
+                    <button onclick="nextBlockNumber()" class="btn-3d bg-sky-500 hover:bg-sky-400 border-sky-700 text-white font-black px-4 py-2 rounded-xl text-sm sm:text-base lg:text-lg">
+                        換一題 🎲
+                    </button>
+                </div>
+            </div>
+
+            <!-- 互動操作與視覺化畫布區 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 flex-1">
+                
+                <!-- 左側/上方：陣列排排站視覺區 (佔 8 欄) -->
+                <div class="lg:col-span-8 game-card p-4 sm:p-6 flex flex-col justify-between min-h-[340px] sm:min-h-[420px]">
+                    <!-- 控制器：調整排數 (Rows) -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-slate-100">
+                        <div class="flex items-center gap-2 sm:gap-3">
+                            <span class="font-black text-slate-700 body-fluid">要排成幾排？</span>
+                            <button onclick="changeBlockRows(-1)" class="btn-3d w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-rose-400 border-rose-600 text-white font-black text-2xl sm:text-3xl flex items-center justify-center">－</button>
+                            <div class="bg-sky-100 border-2 border-sky-300 px-4 py-1.5 sm:px-6 sm:py-2 rounded-2xl text-center">
+                                <span id="block-rows-display" class="num-font text-2xl sm:text-4xl font-black text-sky-700">3</span>
+                                <span class="font-bold text-sky-700 text-sm sm:text-lg ml-1">排</span>
+                            </div>
+                            <button onclick="changeBlockRows(1)" class="btn-3d w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-emerald-400 border-emerald-600 text-white font-black text-2xl sm:text-3xl flex items-center justify-center">＋</button>
+                        </div>
+
+                        <!-- 快速數字按鈕列 (方便大螢幕直接點擊) -->
+                        <div id="block-quick-btns" class="flex flex-wrap gap-1.5 sm:gap-2">
+                            <!-- JS 動態生成 1 ~ N 的快速選擇鈕 -->
+                        </div>
+                    </div>
+
+                    <!-- 積木矩形陣列展示舞台 -->
+                    <div class="flex-1 flex flex-col items-center justify-center my-4 p-3 sm:p-6 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-300 relative overflow-auto">
+                        <div id="blocks-grid-container" class="transition-all duration-300 p-3 sm:p-4 rounded-2xl">
+                            <!-- JS 動態渲染彩色積木 -->
+                        </div>
+                    </div>
+
+                    <!-- 算式狀態列與檢查按鈕 -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                        <div id="block-equation-box" class="bg-amber-100/80 border-2 border-amber-300 px-4 py-2.5 rounded-2xl font-black text-slate-800 body-fluid text-center sm:text-left w-full sm:w-auto">
+                            算式：12 ÷ 3 = 4 （剛好排滿！）
+                        </div>
+                        <button onclick="checkBlockFactor()" id="btn-collect-factor" class="btn-3d w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 border-emerald-700 text-white font-black px-6 py-3 sm:px-8 sm:py-4 rounded-2xl btn-fluid shadow-lg flex items-center justify-center gap-2">
+                            <span>✨ 收入因數寶箱！</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右側/下方：已收集的因數寶箱 (佔 4 欄) -->
+                <div class="lg:col-span-4 game-card p-4 sm:p-6 bg-gradient-to-b from-sky-50 to-indigo-50 border-sky-200 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="subtitle-fluid font-black text-indigo-950 flex items-center gap-2">
+                                <span>🧰</span><span>因數收集寶箱</span>
+                            </h3>
+                            <span id="factor-progress-badge" class="bg-indigo-600 text-white font-black px-3 py-1 rounded-full text-sm sm:text-base">
+                                已找到 0 / 6 個
+                            </span>
+                        </div>
+                        <p class="text-sm sm:text-base text-slate-600 font-bold mb-4">
+                            找出所有能把 <span class="target-num-text font-black text-indigo-600">12</span> 整除的因數吧！
+                        </p>
+
+                        <!-- 因數槽位卡片網格 -->
+                        <div id="collected-factors-grid" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2.5 sm:gap-3 mb-4">
+                            <!-- JS 動態生成因數槽位 -->
+                        </div>
+                    </div>
+
+                    <!-- 過關或配對提示卡 -->
+                    <div id="factor-summary-card" class="bg-white/90 p-3.5 sm:p-4 rounded-2xl border-2 border-indigo-200">
+                        <h4 class="font-black text-indigo-900 text-sm sm:text-base mb-1">👩‍🏫 老師小觀察：</h4>
+                        <p id="factor-hint-text" class="text-xs sm:text-sm lg:text-base text-slate-600 font-bold leading-relaxed">
+                            因數總是「成雙成對」出現的喔！例如 1 × 12 = 12，找到 1 就同時找到 12 啦！
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =========================================================
+             模式二：【青蛙跳跳樂】（倍數與公倍數視覺化理解）
+        ========================================================= -->
+        <section id="section-frogs" class="game-section hidden flex-1 flex flex-col gap-3 sm:gap-5">
+            <!-- 頂部控制與任務列 -->
+            <div class="game-card p-3 sm:p-5 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 flex flex-col md:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3 text-center md:text-left">
+                    <span class="text-3xl sm:text-4xl lg:text-5xl">🐸</span>
+                    <div>
+                        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                            <span class="bg-emerald-500 text-white font-black px-3 py-0.5 rounded-full text-xs sm:text-sm">倍數跳躍</span>
+                            <h2 id="frog-mission-title" class="subtitle-fluid font-black text-emerald-950">
+                                小綠蛙每次跳 <span class="num-font text-2xl sm:text-4xl text-emerald-600 mx-1">3</span> 格，點擊荷葉讓牠往前跳！
+                            </h2>
+                        </div>
+                        <p id="frog-teacher-msg" class="body-fluid text-slate-600 font-bold mt-1">
+                            從 0 出發，每次加 3，青蛙踩到的荷葉數字就是 3 的倍數喔！
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 模式與步數切換 -->
+                <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
+                    <button onclick="setFrogSubMode('single')" id="btn-frog-single" class="btn-3d bg-emerald-500 border-emerald-700 text-white font-black px-3.5 py-2 rounded-xl text-sm sm:text-base">
+                        單隻青蛙(找倍數)
+                    </button>
+                    <button onclick="setFrogSubMode('common')" id="btn-frog-common" class="btn-3d bg-white border-slate-300 text-slate-700 font-black px-3.5 py-2 rounded-xl text-sm sm:text-base">
+                        雙蛙賽跑(找公倍數) ✨
+                    </button>
+                </div>
+            </div>
+
+            <!-- 步數設定與狀態欄 -->
+            <div class="game-card p-3 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <!-- 單蛙步數選擇器 -->
+                <div id="single-frog-controls" class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <span class="font-black text-slate-700 body-fluid">選擇每次跳幾格：</span>
+                    <div class="flex flex-wrap gap-1.5 sm:gap-2">
+                        <button onclick="initFrogGame(2)" class="frog-step-btn btn-3d px-3.5 py-2 rounded-xl font-black bg-sky-100 border-sky-300 text-sky-900 text-base sm:text-xl">2格</button>
+                        <button onclick="initFrogGame(3)" class="frog-step-btn btn-3d px-3.5 py-2 rounded-xl font-black bg-emerald-400 border-emerald-600 text-white text-base sm:text-xl">3格</button>
+                        <button onclick="initFrogGame(4)" class="frog-step-btn btn-3d px-3.5 py-2 rounded-xl font-black bg-sky-100 border-sky-300 text-sky-900 text-base sm:text-xl">4格</button>
+                        <button onclick="initFrogGame(5)" class="frog-step-btn btn-3d px-3.5 py-2 rounded-xl font-black bg-sky-100 border-sky-300 text-sky-900 text-base sm:text-xl">5格</button>
+                        <button onclick="initFrogGame(6)" class="frog-step-btn btn-3d px-3.5 py-2 rounded-xl font-black bg-sky-100 border-sky-300 text-sky-900 text-base sm:text-xl">6格</button>
+                    </div>
+                </div>
+
+                <!-- 雙蛙公倍數控制列 (預設隱藏) -->
+                <div id="common-frog-controls" class="hidden flex-wrap items-center gap-2 sm:gap-4">
+                    <div class="flex items-center gap-2 bg-rose-100 px-3 py-1.5 rounded-xl border-2 border-rose-300">
+                        <span class="text-xl">🐸</span>
+                        <span class="font-black text-rose-800 text-sm sm:text-base">紅蛙每次跳：</span>
+                        <select id="red-frog-step" onchange="initCommonFrogGame()" class="bg-white font-black text-rose-700 rounded-lg px-2 py-1 border border-rose-300">
+                            <option value="2" selected>2 格</option>
+                            <option value="3">3 格</option>
+                            <option value="4">4 格</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 bg-sky-100 px-3 py-1.5 rounded-xl border-2 border-sky-300">
+                        <span class="text-xl">🐸</span>
+                        <span class="font-black text-sky-800 text-sm sm:text-base">藍蛙每次跳：</span>
+                        <select id="blue-frog-step" onchange="initCommonFrogGame()" class="bg-white font-black text-sky-700 rounded-lg px-2 py-1 border border-sky-300">
+                            <option value="3" selected>3 格</option>
+                            <option value="4">4 格</option>
+                            <option value="5">5 格</option>
+                        </select>
+                    </div>
+                    <button onclick="autoHopCommonFrogs()" class="btn-3d bg-amber-400 border-amber-600 text-amber-950 font-black px-4 py-2 rounded-xl text-sm sm:text-base">
+                        🎬 示範一起跳
+                    </button>
+                </div>
+
+                <!-- 重置與快速跳躍 -->
+                <div class="flex items-center gap-2 ml-auto">
+                    <button onclick="resetCurrentFrogGame()" class="btn-3d bg-slate-200 hover:bg-slate-300 border-slate-400 text-slate-700 font-black px-4 py-2 rounded-xl text-sm sm:text-base">
+                        🔄 回到起點 0
+                    </button>
+                </div>
+            </div>
+
+            <!-- 池塘荷葉數線舞台 (1 ~ 30) -->
+            <div class="game-card p-4 sm:p-6 bg-gradient-to-b from-cyan-100 via-sky-200 to-teal-200 border-cyan-300 flex-1 flex flex-col justify-between">
+                <!-- 起點 0 區 -->
+                <div class="flex items-center gap-3 mb-3">
+                    <div id="lilypad-0" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-600 border-4 border-emerald-300 flex flex-col items-center justify-center text-white font-black shadow-md relative">
+                        <span class="text-xs">起點</span>
+                        <span class="num-font text-lg sm:text-xl leading-none">0</span>
+                        <div id="frog-avatar-0" class="absolute -top-4 text-3xl sm:text-4xl transition-all">🐸</div>
+                    </div>
+                    <div class="bg-white/80 backdrop-blur px-4 py-2 rounded-2xl border border-cyan-300 flex-1">
+                        <span id="frog-sequence-display" class="font-black text-teal-900 body-fluid">
+                            已踩到的倍數：準備出發！請點擊下一個正確的荷葉數字。
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 1 ~ 30 荷葉網格 (自適應欄數：手機5欄、平板6欄、大螢幕10欄) -->
+                <div id="lilypads-grid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-10 gap-2.5 sm:gap-4 my-2">
+                    <!-- JS 動態生成 1~30 荷葉按鈕 -->
+                </div>
+
+                <!-- 底部圖例說明 -->
+                <div class="flex flex-wrap items-center justify-center gap-4 pt-3 mt-2 border-t border-cyan-300/60 text-xs sm:text-sm lg:text-base font-bold text-cyan-950">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-4 h-4 rounded-full bg-emerald-500 inline-block border border-white"></span>
+                        <span>單隻青蛙踩到的倍數</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-4 h-4 rounded-full bg-amber-400 inline-block border-2 border-rose-500"></span>
+                        <span>兩隻都踩到的「公倍數」👑</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             模式三：【數學大挑戰】（趣味測驗與生活應用闖關）
+        ========================================================= -->
+        <section id="section-quiz" class="game-section hidden flex-1 flex flex-col gap-3 sm:gap-5">
+            <!-- 計分板與連勝狀態 -->
+            <div class="game-card p-3 sm:p-5 bg-gradient-to-r from-rose-50 to-orange-50 border-rose-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl sm:text-4xl">🏆</span>
+                    <div>
+                        <h2 class="subtitle-fluid font-black text-rose-950">數學大挑戰：生活應用闖關</h2>
+                        <p class="text-xs sm:text-sm lg:text-base font-bold text-rose-700">動動腦，選出正確答案，看看你能連對幾題！</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 sm:gap-5">
+                    <div class="bg-white px-4 py-2 rounded-2xl border-2 border-amber-300 text-center shadow-sm">
+                        <div class="text-xs font-bold text-slate-500">目前得分</div>
+                        <div id="quiz-score" class="num-font text-2xl sm:text-3xl font-black text-amber-500">0</div>
+                    </div>
+                    <div class="bg-white px-4 py-2 rounded-2xl border-2 border-rose-300 text-center shadow-sm">
+                        <div class="text-xs font-bold text-slate-500">連勝紀錄 🔥</div>
+                        <div id="quiz-streak" class="num-font text-2xl sm:text-3xl font-black text-rose-500">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 題目主舞台 -->
+            <div class="game-card p-5 sm:p-8 lg:p-10 flex-1 flex flex-col justify-between max-w-5xl w-full mx-auto">
+                <div>
+                    <!-- 題型標籤與題號 -->
+                    <div class="flex items-center justify-between mb-4">
+                        <span id="quiz-category-badge" class="bg-sky-100 text-sky-800 font-black px-4 py-1.5 rounded-full text-sm sm:text-base">
+                            因數判別題
+                        </span>
+                        <span id="quiz-q-num" class="font-black text-slate-400 text-sm sm:text-lg">第 1 題</span>
+                    </div>
+
+                    <!-- 題目敘述 -->
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-5 sm:p-8 mb-6">
+                        <p id="quiz-question-text" class="text-xl sm:text-2xl lg:text-3xl font-black text-slate-800 leading-relaxed">
+                            題目載入中...
+                        </p>
+                    </div>
+
+                    <!-- 四個大按鈕選項 (手機1欄，平板與大螢幕2欄) -->
+                    <div id="quiz-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
+                        <!-- JS 動態生成 4 個選項按鈕 -->
+                    </div>
+                </div>
+
+                <!-- 老師白板解析區 (作答後顯示) -->
+                <div id="quiz-explanation-box" class="hidden mt-6 p-4 sm:p-6 rounded-3xl border-4 transition-all">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-3">
+                            <span id="quiz-feedback-icon" class="text-3xl sm:text-4xl">🎉</span>
+                            <div>
+                                <h4 id="quiz-feedback-title" class="text-lg sm:text-2xl font-black mb-1">答對了！太厲害啦！</h4>
+                                <p id="quiz-explanation-text" class="body-fluid font-bold text-slate-700 leading-relaxed">
+                                    老師解析內容...
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="generateQuizQuestion()" class="btn-3d w-full sm:w-auto shrink-0 bg-sky-500 hover:bg-sky-400 border-sky-700 text-white font-black px-6 py-3.5 rounded-2xl btn-fluid shadow-md">
+                            下一題 ➡️
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================
+         彈出式視窗：【老師觀念小抄】(隨時複習因數與倍數)
+    ========================================================= -->
+    <div id="cheat-sheet-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+        <div class="game-card max-w-4xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-8 relative bg-white border-4 border-purple-300">
+            <div class="flex items-center justify-between pb-4 border-b-2 border-slate-100 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl sm:text-4xl">🦉</span>
+                    <h2 class="title-fluid font-black text-purple-950">貓頭鷹老師的觀念小抄</h2>
+                </div>
+                <button onclick="toggleCheatSheet(false)" class="btn-3d bg-rose-500 border-rose-700 text-white font-black w-10 h-10 sm:w-12 sm:h-12 rounded-2xl text-xl flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- 因數卡片 -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-5">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-3xl">🍕</span>
+                        <h3 class="text-xl sm:text-2xl font-black text-amber-900">什麼是「因數」？</h3>
+                    </div>
+                    <p class="font-bold text-slate-700 text-base sm:text-lg mb-3 leading-relaxed">
+                        把一個數「剛剛好平分」完，沒有剩下餘數，這些平分的數字就是<span class="text-rose-600 font-black">因數</span>！
+                    </p>
+                    <div class="bg-white p-3.5 rounded-2xl border border-amber-200 text-sm sm:text-base font-bold text-slate-700 space-y-1">
+                        <p>📌 <strong>生活例子：</strong>12 片披薩平分給幾個人？</p>
+                        <p>• 分給 <strong>3</strong> 人，每人 4 片 (12 ÷ 3 = 4) ✅</p>
+                        <p>• 分給 <strong>4</strong> 人，每人 3 片 (12 ÷ 4 = 3) ✅</p>
+                        <p>• 分給 <strong>5</strong> 人，會剩 2 片 ❌ (5不是因數)</p>
+                        <p class="text-amber-800 pt-1">💡 12 的因數有：1, 2, 3, 4, 6, 12（最小是 1，最大是自己）</p>
+                    </div>
+                </div>
+
+                <!-- 倍數卡片 -->
+                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-3xl">🐸</span>
+                        <h3 class="text-xl sm:text-2xl font-black text-emerald-900">什麼是「倍數」？</h3>
+                    </div>
+                    <p class="font-bold text-slate-700 text-base sm:text-lg mb-3 leading-relaxed">
+                        一個數乘以 1倍、2倍、3倍……（就像青蛙每次跳固定格數），得到的數字就是<span class="text-emerald-600 font-black">倍數</span>！
+                    </p>
+                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-200 text-sm sm:text-base font-bold text-slate-700 space-y-1">
+                        <p>📌 <strong>生活例子：</strong>一盒養樂多有 5 瓶</p>
+                        <p>• 買 1 盒：5 × 1 = <strong>5</strong> 瓶</p>
+                        <p>• 買 2 盒：5 × 2 = <strong>10</strong> 瓶</p>
+                        <p>• 買 3 盒：5 × 3 = <strong>15</strong> 瓶</p>
+                        <p class="text-emerald-800 pt-1">💡 5 的倍數有：5, 10, 15, 20...（最小是自己，最大無限多！）</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 公因數與公倍數小補充 -->
+            <div class="mt-5 bg-sky-50 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                    <h4 class="font-black text-sky-900 text-lg">🌟 超級秘訣：看到「公」字就是「大家共同擁有的」！</h4>
+                    <p class="font-bold text-slate-600 text-sm sm:text-base mt-1">
+                        • <strong>公因數</strong>：兩個數共同擁有的因數（常用在「平分東西、切割正方形」）。<br>
+                        • <strong>公倍數</strong>：兩個數共同擁有的倍數（常用在「幾天後再相遇、排成大正方形」）。
+                    </p>
+                </div>
+                <button onclick="toggleCheatSheet(false)" class="btn-3d bg-purple-600 border-purple-800 text-white font-black px-6 py-3 rounded-2xl shrink-0 text-base sm:text-lg">
+                    我懂了，開始闖關！👍
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 遊戲引擎與互動邏輯 -->
+    <script>
+        /* =========================================================
+           1. Web Audio API 清脆音效引擎 (無需外部音檔)
+        ========================================================= */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type, duration, delay = 0, vol = 0.2) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // 忽略瀏覽器自動播放限制錯誤
+            }
+        }
+
+        const SFX = {
+            click: () => playTone(520, 'sine', 0.08, 0, 0.15),
+            hop: () => {
+                playTone(350, 'sine', 0.12, 0, 0.2);
+                playTone(580, 'sine', 0.15, 0.08, 0.2);
+            },
+            success: () => {
+                playTone(523.25, 'triangle', 0.15, 0, 0.25);     // C5
+                playTone(659.25, 'triangle', 0.15, 0.1, 0.25);   // E5
+                playTone(783.99, 'triangle', 0.3, 0.2, 0.25);    // G5
+            },
+            fanfare: () => {
+                playTone(523.25, 'triangle', 0.12, 0, 0.25);
+                playTone(659.25, 'triangle', 0.12, 0.1, 0.25);
+                playTone(783.99, 'triangle', 0.12, 0.2, 0.25);
+                playTone(1046.50, 'triangle', 0.45, 0.3, 0.3);
+            },
+            gentleWrong: () => {
+                playTone(300, 'sine', 0.18, 0, 0.2);
+                playTone(250, 'sine', 0.25, 0.15, 0.2);
+            }
+        };
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-btn');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) SFX.click();
+        }
+
+        /* =========================================================
+           2. 慶祝彩帶粒子特效 (Canvas)
+        ========================================================= */
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const ctx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function fireConfetti() {
+            const colors = ['#FACC15', '#4ADE80', '#38BDF8', '#FB7185', '#A78BFA', '#FB923C'];
+            for (let i = 0; i < 65; i++) {
+                confettiParticles.push({
+                    x: window.innerWidth / 2 + (Math.random() - 0.5) * 200,
+                    y: window.innerHeight / 2,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 1) * 18 - 4,
+                    size: Math.random() * 10 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12,
+                    life: 100
+                });
+            }
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.45; // 重力
+                p.rotation += p.rotSpeed;
+                p.life--;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                ctx.restore();
+
+                if (p.life <= 0) confettiParticles.splice(i, 1);
+            }
+            requestAnimationFrame(animateConfetti);
+        }
+        animateConfetti();
+
+        /* =========================================================
+           3. 全域導覽與觀念小抄切換
+        ========================================================= */
+        function switchMode(mode) {
+            SFX.click();
+            document.querySelectorAll('.game-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`section-${mode}`).classList.remove('hidden');
+
+            // 更新頁籤樣式
+            const tabs = {
+                blocks: { el: document.getElementById('tab-blocks'), active: 'bg-amber-400 border-amber-600 text-amber-950 shadow-md' },
+                frogs: { el: document.getElementById('tab-frogs'), active: 'bg-emerald-400 border-emerald-600 text-emerald-950 shadow-md' },
+                quiz: { el: document.getElementById('tab-quiz'), active: 'bg-rose-400 border-rose-600 text-white shadow-md' }
+            };
+
+            Object.keys(tabs).forEach(key => {
+                const t = tabs[key];
+                t.el.className = `mode-tab btn-3d flex-1 lg:flex-initial px-3 py-2 sm:px-5 sm:py-3 rounded-2xl font-black btn-fluid flex items-center justify-center gap-1.5 ${
+                    key === mode ? t.active : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
+                }`;
+            });
+
+            if (mode === 'frogs' && !frogInitialized) {
+                initFrogGame(3);
+            }
+            if (mode === 'quiz' && !quizInitialized) {
+                generateQuizQuestion();
+            }
+        }
+
+        function toggleCheatSheet(show) {
+            SFX.click();
+            const modal = document.getElementById('cheat-sheet-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        /* =========================================================
+           4. 模式一：【積木排排站】邏輯
+        ========================================================= */
+        let blockTarget = 12;
+        let blockRows = 3;
+        let allFactors = [];
+        let collectedFactors = new Set();
+        const blockChoices = [6, 8, 12, 16, 18, 20, 24];
+
+        function getFactorsOf(n) {
+            const res = [];
+            for (let i = 1; i <= n; i++) {
+                if (n % i === 0) res.push(i);
+            }
+            return res;
+        }
+
+        function initBlocksGame(num) {
+            blockTarget = num;
+            blockRows = 1;
+            allFactors = getFactorsOf(num);
+            collectedFactors.clear();
+
+            document.getElementById('block-target-num').textContent = num;
+            document.querySelectorAll('.target-num-text').forEach(el => el.textContent = num);
+            document.getElementById('block-level-select').value = num;
+
+            // 生成快速選擇排數按鈕 (1 ~ num)
+            const quickContainer = document.getElementById('block-quick-btns');
+            quickContainer.innerHTML = '';
+            // 若數字較大，顯示1~12以及本身，保持版面整潔
+            const maxQuick = num <= 12 ? num : 12;
+            for (let i = 1; i <= maxQuick; i++) {
+                const btn = document.createElement('button');
+                btn.textContent = `${i}排`;
+                btn.className = 'quick-row-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl font-black text-xs sm:text-sm border-2 transition-all bg-white border-slate-200 text-slate-600 hover:border-sky-400';
+                btn.onclick = () => {
+                    SFX.click();
+                    blockRows = i;
+                    renderBlocksGrid();
+                };
+                quickContainer.appendChild(btn);
+            }
+            if (num > 12) {
+                const selfBtn = document.createElement('button');
+                selfBtn.textContent = `${num}排`;
+                selfBtn.className = 'quick-row-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl font-black text-xs sm:text-sm border-2 transition-all bg-white border-slate-200 text-slate-600 hover:border-sky-400';
+                selfBtn.onclick = () => {
+                    SFX.click();
+                    blockRows = num;
+                    renderBlocksGrid();
+                };
+                quickContainer.appendChild(selfBtn);
+            }
+
+            renderFactorChest();
+            renderBlocksGrid();
+        }
+
+        function nextBlockNumber() {
+            SFX.click();
+            const idx = blockChoices.indexOf(blockTarget);
+            const nextNum = blockChoices[(idx + 1) % blockChoices.length];
+            initBlocksGame(nextNum);
+        }
+
+        function changeBlockRows(delta) {
+            SFX.click();
+            const next = blockRows + delta;
+            if (next >= 1 && next <= blockTarget) {
+                blockRows = next;
+                renderBlocksGrid();
+            }
+        }
+
+        function renderBlocksGrid() {
+            document.getElementById('block-rows-display').textContent = blockRows;
+            const container = document.getElementById('blocks-grid-container');
+            const eqBox = document.getElementById('block-equation-box');
+            const collectBtn = document.getElementById('btn-collect-factor');
+
+            const cols = Math.ceil(blockTarget / blockRows);
+            const isExact = (blockTarget % blockRows === 0);
+            const remainder = blockTarget % blockRows;
+
+            // 設定網格欄數
+            container.style.display = 'grid';
+            container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            container.style.gap = blockTarget > 16 ? '6px' : '10px';
+
+            // 完美長方形外框視覺提示
+            if (isExact) {
+                container.className = 'transition-all duration-300 p-3 sm:p-5 rounded-3xl bg-emerald-100/80 border-4 border-emerald-400 shadow-inner';
+            } else {
+                container.className = 'transition-all duration-300 p-3 sm:p-5 rounded-3xl bg-rose-50/70 border-4 border-dashed border-rose-300';
+            }
+
+            // 渲染積木顆粒 (按行填滿，視覺化展示是否缺角)
+            container.innerHTML = '';
+            const blockColors = ['bg-amber-400', 'bg-sky-400', 'bg-rose-400', 'bg-emerald-400', 'bg-purple-400'];
+            
+            // 計算積木尺寸自適應
+            const blockSizeClass = blockTarget <= 12 
+                ? 'w-9 h-9 sm:w-12 sm:h-12 lg:w-14 lg:h-14 text-sm sm:text-lg' 
+                : 'w-7 h-7 sm:w-10 sm:h-10 lg:w-11 lg:h-11 text-xs sm:text-base';
+
+            for (let i = 0; i < blockTarget; i++) {
+                const rIndex = Math.floor(i / cols);
+                const block = document.createElement('div');
+                const colorClass = isExact ? blockColors[rIndex % blockColors.length] : 'bg-slate-400';
+                block.className = `block-item ${blockSizeClass} ${colorClass} rounded-xl flex items-center justify-center text-white font-black num-font`;
+                block.textContent = i + 1;
+                container.appendChild(block);
+            }
+
+            // 更新算式與老師評語
+            if (isExact) {
+                const perRow = blockTarget / blockRows;
+                eqBox.className = 'bg-emerald-100 border-2 border-emerald-400 px-4 py-2.5 rounded-2xl font-black text-emerald-950 body-fluid text-center sm:text-left w-full sm:w-auto';
+                eqBox.innerHTML = `✅ 完美長方形！ <span class="num-font text-xl sm:text-2xl text-emerald-700">${blockTarget} ÷ ${blockRows} = ${perRow}</span> （${blockRows} 排 × ${perRow} 個）`;
+                
+                if (collectedFactors.has(blockRows)) {
+                    collectBtn.disabled = true;
+                    collectBtn.innerHTML = `<span>✔️ 已收入寶箱囉</span>`;
+                } else {
+                    collectBtn.disabled = false;
+                    collectBtn.innerHTML = `<span>✨ 把 ${blockRows} 和 ${perRow} 收入寶箱！</span>`;
+                }
+            } else {
+                const quotient = Math.floor(blockTarget / blockRows);
+                eqBox.className = 'bg-rose-100 border-2 border-rose-300 px-4 py-2.5 rounded-2xl font-black text-rose-900 body-fluid text-center sm:text-left w-full sm:w-auto';
+                eqBox.innerHTML = `❌ 缺角啦！ <span class="num-font text-lg sm:text-xl">${blockTarget} ÷ ${blockRows} = ${quotient} ... 餘 ${remainder}</span>（無法排整齊）`;
+                collectBtn.disabled = true;
+                collectBtn.innerHTML = `<span>排整齊才能收集喔</span>`;
+            }
+        }
+
+        function checkBlockFactor() {
+            if (blockTarget % blockRows !== 0) {
+                SFX.gentleWrong();
+                return;
+            }
+            const pairFactor = blockTarget / blockRows;
+            collectedFactors.add(blockRows);
+            collectedFactors.add(pairFactor);
+
+            renderFactorChest();
+            renderBlocksGrid();
+
+            const msgEl = document.getElementById('block-teacher-msg');
+            if (collectedFactors.size === allFactors.length) {
+                SFX.fanfare();
+                fireConfetti();
+                msgEl.innerHTML = `<span class="text-emerald-700 font-black">🎉 太強了！你找到了 ${blockTarget} 的全部 ${allFactors.length} 個因數：${allFactors.join('、')}！</span>`;
+            } else {
+                SFX.success();
+                msgEl.innerHTML = `<span class="text-sky-700 font-black">太棒了！${blockTarget} = ${blockRows} × ${pairFactor}，所以 ${blockRows} 和 ${pairFactor} 都是 ${blockTarget} 的因數！繼續找剩下的吧！</span>`;
+            }
+        }
+
+        function renderFactorChest() {
+            const grid = document.getElementById('collected-factors-grid');
+            const badge = document.getElementById('factor-progress-badge');
+            badge.textContent = `已找到 ${collectedFactors.size} / ${allFactors.length} 個`;
+
+            grid.innerHTML = '';
+            allFactors.forEach(f => {
+                const found = collectedFactors.has(f);
+                const slot = document.createElement('div');
+                if (found) {
+                    slot.className = 'block-item bg-amber-400 border-b-4 border-amber-600 text-amber-950 rounded-2xl py-3 sm:py-4 text-center font-black num-font text-2xl sm:text-3xl shadow-md';
+                    slot.textContent = f;
+                } else {
+                    slot.className = 'bg-white/60 border-2 border-dashed border-indigo-300 text-indigo-300 rounded-2xl py-3 sm:py-4 text-center font-black num-font text-2xl sm:text-3xl';
+                    slot.textContent = '?';
+                }
+                grid.appendChild(slot);
+            });
+        }
+
+        /* =========================================================
+           5. 模式二：【青蛙跳跳樂】邏輯
+        ========================================================= */
+        let frogInitialized = false;
+        let frogSubMode = 'single'; // 'single' or 'common'
+        let frogStep = 3;
+        let currentFrogPos = 0;
+        let visitedMultiples = [];
+
+        function setFrogSubMode(sub) {
+            SFX.click();
+            frogSubMode = sub;
+            const btnSingle = document.getElementById('btn-frog-single');
+            const btnCommon = document.getElementById('btn-frog-common');
+            const ctrlSingle = document.getElementById('single-frog-controls');
+            const ctrlCommon = document.getElementById('common-frog-controls');
+
+            if (sub === 'single') {
+                btnSingle.className = 'btn-3d bg-emerald-500 border-emerald-700 text-white font-black px-3.5 py-2 rounded-xl text-sm sm:text-base';
+                btnCommon.className = 'btn-3d bg-white border-slate-300 text-slate-700 font-black px-3.5 py-2 rounded-xl text-sm sm:text-base';
+                ctrlSingle.classList.remove('hidden');
+                ctrlSingle.classList.add('flex');
+                ctrlCommon.classList.add('hidden');
+                ctrlCommon.classList.remove('flex');
+                initFrogGame(frogStep);
+            } else {
+                btnCommon.className = 'btn-3d bg-amber-400 border-amber-600 text-amber-950 font-black px-3.5 py-2 rounded-xl text-sm sm:text-base';
+                btnSingle.className = 'btn-3d bg-white border-slate-300 text-slate-700 font-black px-3.5 py-2 rounded-xl text-sm sm:text-base';
+                ctrlCommon.classList.remove('hidden');
+                ctrlCommon.classList.add('flex');
+                ctrlSingle.classList.add('hidden');
+                ctrlSingle.classList.remove('flex');
+                initCommonFrogGame();
+            }
+        }
+
+        function initFrogGame(step) {
+            frogInitialized = true;
+            frogStep = step;
+            currentFrogPos = 0;
+            visitedMultiples = [];
+
+            // 更新步數按鈕樣式
+            document.querySelectorAll('.frog-step-btn').forEach(btn => {
+                if (btn.textContent.startsWith(step.toString())) {
+                    btn.className = 'frog-step-btn btn-3d px-3.5 py-2 rounded-xl font-black bg-emerald-500 border-emerald-700 text-white text-base sm:text-xl shadow-md';
+                } else {
+                    btn.className = 'frog-step-btn btn-3d px-3.5 py-2 rounded-xl font-black bg-sky-100 border-sky-300 text-sky-900 text-base sm:text-xl';
+                }
+            });
+
+            document.getElementById('frog-mission-title').innerHTML = `小綠蛙每次跳 <span class="num-font text-2xl sm:text-4xl text-emerald-600 mx-1">${step}</span> 格，點擊荷葉讓牠往前跳！`;
+            document.getElementById('frog-teacher-msg').textContent = `現在在 ${currentFrogPos}，下一跳應該跳到 ${currentFrogPos + step} 號荷葉喔！`;
+            document.getElementById('frog-sequence-display').textContent = `${step} 的倍數足跡：尚未出發`;
+
+            renderLilypads();
+        }
+
+        function renderLilypads() {
+            const grid = document.getElementById('lilypads-grid');
+            grid.innerHTML = '';
+
+            // 放回起點青蛙
+            const startAvatar = document.getElementById('frog-avatar-0');
+            startAvatar.style.display = currentFrogPos === 0 ? 'block' : 'none';
+
+            for (let i = 1; i <= 30; i++) {
+                const isVisited = visitedMultiples.includes(i);
+                const isCurrent = (currentFrogPos === i);
+                
+                const pad = document.createElement('button');
+                pad.id = `pad-${i}`;
+                pad.onclick = () => handleLilypadClick(i);
+
+                let baseStyle = 'btn-3d relative h-14 sm:h-16 lg:h-20 rounded-full font-black num-font text-xl sm:text-2xl lg:text-3xl flex items-center justify-center transition-all ';
+                if (isVisited) {
+                    baseStyle += 'bg-emerald-400 border-emerald-600 text-emerald-950 shadow-md';
+                } else {
+                    baseStyle += 'bg-teal-600/85 hover:bg-teal-500 border-teal-800 text-white';
+                }
+
+                pad.className = baseStyle;
+                pad.innerHTML = `<span>${i}</span>`;
+
+                if (isCurrent) {
+                    const frog = document.createElement('div');
+                    frog.className = 'frog-jumping absolute -top-4 sm:-top-5 text-3xl sm:text-4xl pointer-events-none drop-shadow';
+                    frog.textContent = '🐸';
+                    pad.appendChild(frog);
+                }
+
+                grid.appendChild(pad);
+            }
+        }
+
+        function handleLilypadClick(num) {
+            if (frogSubMode === 'common') {
+                // 雙蛙模式提示點擊示範按鈕
+                SFX.click();
+                autoHopCommonFrogs();
+                return;
+            }
+
+            const expectedNext = currentFrogPos + frogStep;
+            if (expectedNext > 30) {
+                SFX.fanfare();
+                return;
+            }
+
+            if (num === expectedNext) {
+                SFX.hop();
+                currentFrogPos = num;
+                visitedMultiples.push(num);
+                renderLilypads();
+
+                document.getElementById('frog-sequence-display').innerHTML = 
+                    `${frogStep} 的倍數足跡：<span class="text-emerald-700 num-font text-xl sm:text-2xl">${visitedMultiples.join(' → ')}</span>`;
+
+                if (currentFrogPos + frogStep > 30) {
+                    SFX.fanfare();
+                    fireConfetti();
+                    document.getElementById('frog-teacher-msg').innerHTML = 
+                        `<span class="text-emerald-700 font-black">🎉 恭喜抵達終點！30 以內 ${frogStep} 的倍數全部被你找出來啦！</span>`;
+                } else {
+                    document.getElementById('frog-teacher-msg').textContent = 
+                        `跳對了！${currentFrogPos} 是 ${frogStep} 的 ${visitedMultiples.length} 倍（${frogStep} × ${visitedMultiples.length} = ${currentFrogPos}）。下一格是哪裡呢？`;
+                }
+            } else {
+                SFX.gentleWrong();
+                const pad = document.getElementById(`pad-${num}`);
+                pad.classList.add('shake-gentle');
+                setTimeout(() => pad.classList.remove('shake-gentle'), 400);
+
+                document.getElementById('frog-teacher-msg').innerHTML = 
+                    `<span class="text-rose-600">差一點點！小青蛙現在在 <strong>${currentFrogPos}</strong>，每次跳 <strong>${frogStep}</strong> 格，算算看 ${currentFrogPos} + ${frogStep} 是多少？</span>`;
+            }
+        }
+
+        /* 雙蛙賽跑 (公倍數視覺化) */
+        function initCommonFrogGame() {
+            const rStep = parseInt(document.getElementById('red-frog-step').value);
+            const bStep = parseInt(document.getElementById('blue-frog-step').value);
+
+            document.getElementById('frog-mission-title').innerHTML = 
+                `紅蛙跳 <span class="text-rose-600 num-font text-2xl sm:text-3xl">${rStep}</span> 格，藍蛙跳 <span class="text-sky-600 num-font text-2xl sm:text-3xl">${bStep}</span> 格，找出閃亮的「公倍數」！`;
+            document.getElementById('frog-teacher-msg').textContent = 
+                `點擊上方「示範一起跳」，看看兩隻青蛙會在哪些數字荷葉上相遇！`;
+
+            renderCommonLilypads(rStep, bStep, false);
+        }
+
+        function renderCommonLilypads(rStep, bStep, showHits) {
+            const grid = document.getElementById('lilypads-grid');
+            grid.innerHTML = '';
+            document.getElementById('frog-avatar-0').style.display = 'block';
+
+            const commonList = [];
+
+            for (let i = 1; i <= 30; i++) {
+                const isRed = showHits && (i % rStep === 0);
+                const isBlue = showHits && (i % bStep === 0);
+                const isCommon = isRed && isBlue;
+                if (isCommon) commonList.push(i);
+
+                const pad = document.createElement('div');
+                let style = 'relative h-14 sm:h-16 lg:h-20 rounded-full font-black num-font text-xl sm:text-2xl lg:text-3xl flex flex-col items-center justify-center transition-all border-b-4 ';
+
+                if (isCommon) {
+                    style += 'bg-amber-300 border-rose-500 ring-4 ring-rose-400 text-rose-950 scale-105 shadow-lg';
+                } else if (isRed) {
+                    style += 'bg-rose-400 border-rose-600 text-white';
+                } else if (isBlue) {
+                    style += 'bg-sky-400 border-sky-600 text-white';
+                } else {
+                    style += 'bg-teal-600/80 border-teal-800 text-white/90';
+                }
+
+                pad.className = style;
+                pad.innerHTML = `<span>${i}</span>`;
+
+                // 標記青蛙小徽章
+                if (showHits && (isRed || isBlue)) {
+                    const badges = document.createElement('div');
+                    badges.className = 'flex gap-0.5 text-xs sm:text-sm leading-none mt-0.5';
+                    if (isRed) badges.innerHTML += '<span>🔴</span>';
+                    if (isBlue) badges.innerHTML += '<span>🔵</span>';
+                    pad.appendChild(badges);
+                }
+
+                grid.appendChild(pad);
+            }
+
+            if (showHits) {
+                SFX.fanfare();
+                fireConfetti();
+                document.getElementById('frog-sequence-display').innerHTML = 
+                    `👑 ${rStep} 和 ${bStep} 的公倍數：<span class="text-rose-600 num-font text-xl sm:text-2xl">${commonList.join('、')}</span>（最小公倍數是 <strong>${commonList[0]}</strong>！）`;
+            } else {
+                document.getElementById('frog-sequence-display').textContent = `準備好觀察 ${rStep} 和 ${bStep} 的公倍數了嗎？`;
+            }
+        }
+
+        function autoHopCommonFrogs() {
+            const rStep = parseInt(document.getElementById('red-frog-step').value);
+            const bStep = parseInt(document.getElementById('blue-frog-step').value);
+            renderCommonLilypads(rStep, bStep, true);
+        }
+
+        function resetCurrentFrogGame() {
+            SFX.click();
+            if (frogSubMode === 'single') {
+                initFrogGame(frogStep);
+            } else {
+                initCommonFrogGame();
+            }
+        }
+
+        /* =========================================================
+           6. 模式三：【數學大挑戰】動態題庫與白板解析
+        ========================================================= */
+        let quizInitialized = false;
+        let quizScore = 0;
+        let quizStreak = 0;
+        let quizCount = 0;
+        let currentQuestion = null;
+        let quizAnswered = false;
+
+        // 豐富且貼近國小五年級課程的動態出題引擎
+        function createDynamicQuestion() {
+            const types = ['is_factor', 'is_multiple', 'word_factor', 'word_multiple', 'common_factor'];
+            const type = types[Math.floor(Math.random() * types.length)];
+
+            if (type === 'is_factor') {
+                const targets = [12, 15, 16, 18, 20, 24, 28, 30];
+                const num = targets[Math.floor(Math.random() * targets.length)];
+                const factors = getFactorsOf(num);
+                const correct = factors[Math.floor(Math.random() * (factors.length - 2)) + 1]; // 避開1和自己增加趣味
+                
+                // 產生3個非因數干擾項
+                const distractors = new Set();
+                while (distractors.size < 3) {
+                    const cand = Math.floor(Math.random() * (num - 2)) + 2;
+                    if (num % cand !== 0) distractors.add(cand);
+                }
+
+                return {
+                    category: '🔍 因數偵探',
+                    question: `請問下面哪一個數字是「${num}」的因數？`,
+                    options: shuffleArray([correct, ...distractors]),
+                    answer: correct,
+                    explanation: `因為 ${num} ÷ ${correct} = ${num / correct}，剛好可以整除沒有餘數，所以 ${correct} 是 ${num} 的因數！`
+                };
+            }
+
+            if (type === 'is_multiple') {
+                const base = Math.floor(Math.random() * 6) + 4; // 4 ~ 9
+                const mult = Math.floor(Math.random() * 6) + 3; // 3 ~ 8
+                const correct = base * mult;
+
+                const distractors = new Set();
+                while (distractors.size < 3) {
+                    const offset = (Math.floor(Math.random() * 7) - 3);
+                    const cand = correct + offset;
+                    if (cand > 0 && cand % base !== 0) distractors.add(cand);
+                }
+
+                return {
+                    category: '🐸 倍數跳躍',
+                    question: `請問下面哪一個數字是「${base}」的倍數？`,
+                    options: shuffleArray([correct, ...distractors]),
+                    answer: correct,
+                    explanation: `因為 ${base} × ${mult} = ${correct}（${correct} 可以被 ${base} 整除），所以 ${correct} 是 ${base} 的倍數！`
+                };
+            }
+
+            if (type === 'word_factor') {
+                const scenarios = [
+                    { total: 18, item: '顆草莓', unit: '盤', ans: 6, wrong: [4, 5, 8], exp: '18 ÷ 6 = 3，每盤放 3 顆剛好分完！其他數字都會剩下草莓喔。' },
+                    { total: 24, item: '張貼紙', unit: '位小朋友', ans: 8, wrong: [5, 7, 9], exp: '24 ÷ 8 = 3，每位小朋友拿 3 張剛剛好！8 是 24 的因數。' },
+                    { total: 20, item: '塊餅乾', unit: '袋', ans: 4, wrong: [3, 6, 8], exp: '20 ÷ 4 = 5，每袋裝 5 塊剛好裝完！4 是 20 的因數。' },
+                    { total: 15, item: '朵花', unit: '個花瓶', ans: 5, wrong: [2, 4, 6], exp: '15 ÷ 5 = 3，每個花瓶插 3 朵剛好插完！5 是 15 的因數。' }
+                ];
+                const s = scenarios[Math.floor(Math.random() * scenarios.length)];
+                return {
+                    category: '🍕 生活平分應用',
+                    question: `老師有 ${s.total} ${s.item}，要「全部平分」裝進幾個${s.unit}裡，而且不能有剩下，請問可以分成幾個${s.unit}？`,
+                    options: shuffleArray([s.ans, ...s.wrong]),
+                    answer: s.ans,
+                    explanation: s.exp
+                };
+            }
+
+            if (type === 'word_multiple') {
+                const scenarios = [
+                    { a: 3, b: 4, ans: 12, wrong: [7, 10, 14], q: '小明每 3 天去一次圖書館，小華每 4 天去一次。今天兩人在圖書館相遇，請問「最少」幾天後會再次相遇？', exp: '找 3 和 4 的最小公倍數！3 的倍數：3, 6, 9, 12；4 的倍數：4, 8, 12。第 12 天會再次相遇！' },
+                    { a: 2, b: 5, ans: 10, wrong: [7, 8, 12], q: '公車藍線每 2 分鐘發一班車，紅線每 5 分鐘發一班車。現在兩班車同時出發，請問「最少」幾分鐘後會再次同時出發？', exp: '找 2 和 5 的最小公倍數！2 × 5 = 10，所以 10 分鐘後會再次同時出發！' },
+                    { a: 4, b: 6, ans: 12, wrong: [10, 16, 18], q: '長 6 公分、寬 4 公分的長方形卡片，最少需要幾公分邊長才能拼成一個「正方形」？', exp: '正方形四邊一樣長，所以要找 6 和 4 的最小公倍數！6 的倍數：6, 12；4 的倍數：4, 8, 12。邊長是 12 公分！' }
+                ];
+                const s = scenarios[Math.floor(Math.random() * scenarios.length)];
+                return {
+                    category: '⏰ 公倍數生活應用',
+                    question: s.q,
+                    options: shuffleArray([s.ans, ...s.wrong]),
+                    answer: s.ans,
+                    explanation: s.exp
+                };
+            }
+
+            // common_factor
+            return {
+                category: '🤝 公因數挑戰',
+                question: `請問下面哪一個數字「同時」是 12 和 18 的公因數？`,
+                options: shuffleArray([6, 4, 8, 9]),
+                answer: 6,
+                explanation: `12 ÷ 6 = 2（整除），18 ÷ 6 = 3（整除）。6 可以同時整除 12 和 18，所以 6 是它們的公因數！`
+            };
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function generateQuizQuestion() {
+            SFX.click();
+            quizInitialized = true;
+            quizAnswered = false;
+            quizCount++;
+
+            currentQuestion = createDynamicQuestion();
+
+            document.getElementById('quiz-category-badge').textContent = currentQuestion.category;
+            document.getElementById('quiz-q-num').textContent = `第 ${quizCount} 題`;
+            document.getElementById('quiz-question-text').textContent = currentQuestion.question;
+            document.getElementById('quiz-explanation-box').classList.add('hidden');
+
+            const optGrid = document.getElementById('quiz-options-grid');
+            optGrid.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+            currentQuestion.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-opt-btn btn-3d bg-white hover:bg-sky-50 border-slate-300 text-slate-800 p-4 sm:p-6 rounded-3xl font-black text-xl sm:text-2xl lg:text-3xl flex items-center gap-4 text-left shadow-sm';
+                btn.innerHTML = `
+                    <span class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 num-font">${labels[idx]}</span>
+                    <span class="num-font">${opt}</span>
+                `;
+                btn.onclick = () => submitQuizAnswer(opt, btn);
+                optGrid.appendChild(btn);
+            });
+        }
+
+        function submitQuizAnswer(selected, btnEl) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const isCorrect = (selected === currentQuestion.answer);
+            const expBox = document.getElementById('quiz-explanation-box');
+            const fbIcon = document.getElementById('quiz-feedback-icon');
+            const fbTitle = document.getElementById('quiz-feedback-title');
+            const expText = document.getElementById('quiz-explanation-text');
+
+            // 標示所有按鈕狀態
+            document.querySelectorAll('.quiz-opt-btn').forEach(b => {
+                const val = parseInt(b.querySelectorAll('span')[1].textContent);
+                b.disabled = true;
+                if (val === currentQuestion.answer) {
+                    b.className = 'quiz-opt-btn btn-3d bg-emerald-400 border-emerald-600 text-emerald-950 p-4 sm:p-6 rounded-3xl font-black text-xl sm:text-2xl lg:text-3xl flex items-center gap-4 text-left shadow-md';
+                } else if (b === btnEl && !isCorrect) {
+                    b.className = 'quiz-opt-btn btn-3d bg-rose-400 border-rose-600 text-white p-4 sm:p-6 rounded-3xl font-black text-xl sm:text-2xl lg:text-3xl flex items-center gap-4 text-left shake-gentle';
+                }
+            });
+
+            expBox.classList.remove('hidden');
+            expText.textContent = currentQuestion.explanation;
+
+            if (isCorrect) {
+                SFX.fanfare();
+                fireConfetti();
+                quizScore += 10;
+                quizStreak++;
+                expBox.className = 'mt-6 p-4 sm:p-6 rounded-3xl border-4 bg-emerald-50 border-emerald-400';
+                fbIcon.textContent = '🎉';
+                fbTitle.className = 'text-lg sm:text-2xl font-black mb-1 text-emerald-800';
+                fbTitle.textContent = quizStreak >= 3 ? `太神啦！已經連對 ${quizStreak} 題囉！` : '答對了！貓頭鷹老師給你一個大讚！';
+            } else {
+                SFX.gentleWrong();
+                quizStreak = 0;
+                expBox.className = 'mt-6 p-4 sm:p-6 rounded-3xl border-4 bg-amber-50 border-amber-400';
+                fbIcon.textContent = '🦉';
+                fbTitle.className = 'text-lg sm:text-2xl font-black mb-1 text-amber-900';
+                fbTitle.textContent = '沒關係，我們一起看看老師白板怎麼算：';
+            }
+
+            document.getElementById('quiz-score').textContent = quizScore;
+            document.getElementById('quiz-streak').textContent = quizStreak;
+        }
+
+        /* =========================================================
+           7. 初始化啟動
+        ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            initBlocksGame(12);
+        });
+    </script>
+</body>
+</html>
