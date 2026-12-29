@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>探索學習樂園</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:"Microsoft JhengHei",sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#87CEEB,#FFD700,#FFB6C1);
+    background-size:400% 400%;
+    animation:bgMove 12s ease infinite;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+@keyframes bgMove{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+.header{
+    text-align:center;
+    padding:30px 10px;
+}
+
+.header h1{
+    font-size:3em;
+    color:white;
+    text-shadow:3px 3px 8px rgba(0,0,0,.3);
+}
+
+.header p{
+    color:white;
+    font-size:1.2em;
+}
+
+.grid{
+    width:90%;
+    max-width:1200px;
+
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:25px;
+
+    padding-bottom:40px;
+}
+
+.card{
+    text-decoration:none;
+    color:white;
+
+    height:220px;
+
+    border-radius:25px;
+
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+
+    box-shadow:0 10px 25px rgba(0,0,0,.25);
+
+    transition:all .35s ease;
+
+    position:relative;
+    overflow:hidden;
+}
+
+.card::before{
+    content:"";
+    position:absolute;
+    width:150%;
+    height:150%;
+    background:rgba(255,255,255,.15);
+    transform:rotate(45deg);
+    left:-180%;
+    transition:.8s;
+}
+
+.card:hover::before{
+    left:120%;
+}
+
+.card:hover{
+    transform:translateY(-10px) scale(1.05);
+}
+
+.card:active{
+    transform:scale(0.92);
+}
+
+.icon{
+    font-size:4.5em;
+    margin-bottom:15px;
+}
+
+.name{
+    font-size:1.6em;
+    font-weight:bold;
+    text-align:center;
+}
+
+.c1{background:linear-gradient(135deg,#ff6b6b,#ff9f43);}
+.c2{background:linear-gradient(135deg,#6c5ce7,#a29bfe);}
+.c3{background:linear-gradient(135deg,#00b894,#55efc4);}
+.c4{background:linear-gradient(135deg,#0984e3,#74b9ff);}
+.c5{background:linear-gradient(135deg,#fd79a8,#e84393);}
+.c6{background:linear-gradient(135deg,#f39c12,#f1c40f);}
+.c7{background:linear-gradient(135deg,#16a085,#1abc9c);}
+.c8{background:linear-gradient(135deg,#8e44ad,#9b59b6);}
+.c9{background:linear-gradient(135deg,#d63031,#ff7675);}
+
+.footer{
+    margin:20px;
+    color:white;
+    font-size:1.1em;
+}
+
+@media(max-width:900px){
+    .grid{
+        grid-template-columns:repeat(2,1fr);
+    }
+}
+
+@media(max-width:600px){
+    .grid{
+        grid-template-columns:1fr;
+    }
+
+    .header h1{
+        font-size:2.2em;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>🌈 探索學習樂園 🌈</h1>
+    <p>點選下方圖示開始你的知識冒險</p>
+</div>
+
+<div class="grid">
+
+    <a href="3d彈珠檯.html" target="_self" class="card c1">
+        <div class="icon">📰</div>
+        <div class="name">3d彈珠檯</div>
+    </a>
+
+    <a href="amidakuji.html" target="_self" class="card c2">
+        <div class="icon">🏛️</div>
+        <div class="name">爬梯子</div>
+    </a>
+
+    <a href="drum.html" target="_self" class="card c3">
+        <div class="icon">🌍</div>
+        <div class="name">空靈鼓</div>
+    </a>
+
+    <a href="piano5.html" target="_self" class="card c4">
+        <div class="icon">🚂</div>
+        <div class="name">鋼琴</div>
+    </a>
+
+    <a href="recite.html" target="_self" class="card c5">
+        <div class="icon">🏝️</div>
+        <div class="name">背誦挑戰</div>
+    </a>
+
+    <a href="分數魔法屋.html" target="_self" class="card c8">
+        <div class="icon">🏒</div>
+        <div class="name">分數魔法屋</div>
+    </a>
+
+    <a href="因數倍數.html" target="_self" class="card c7">
+        <div class="icon">📚</div>
+        <div class="name">因數倍數</div>
+    </a>
+
+    <a href="扭蛋機1.html" target="_self" class="card c8">
+        <div class="icon">🧠</div>
+        <div class="name">扭蛋機</div>
+    </a>
+
+    <a href="課室英語.html" target="_self" class="card c9">
+        <div class="icon">⭐</div>
+        <div class="name">課室英語</div>
+    </a>
+
+</div>
+
+<div class="footer">
+    豐洲國小｜探索 × 學習 × 成長
+</div>
+
+</body>
+</html>
