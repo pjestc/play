@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>爬格子遊戲 - Amidakuji</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Noto Sans TC 與 Inter 字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #faf5ff 50%, #fff1f2 100%);
+            min-height: 100vh;
+        }
+
+        /* 遊戲按鈕動態與立體感樣式 */
+        .btn-game {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .btn-game:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.07);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 拖曳排序標籤樣式 */
+        .participant-chip {
+            touch-action: none;
+            user-select: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+        }
+        .participant-chip.dragging {
+            opacity: 0.75;
+            transform: scale(1.08);
+            z-index: 50;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.2);
+        }
+        .participant-chip.drag-over {
+            border-color: #6366f1 !important;
+            background-color: #eef2ff !important;
+            transform: scale(1.05);
+        }
+
+        /* 步驟指示器動畫 */
+        .step-badge {
+            transition: all 0.3s ease;
+        }
+
+        /* 結果卡片進場動畫 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(12px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 訊息提示框動畫 */
+        @keyframes slideDownFade {
+            0% { opacity: 0; transform: translate(-50%, -20px); }
+            10% { opacity: 1; transform: translate(-50%, 0); }
+            90% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -20px); }
+        }
+        .toast-msg {
+            animation: slideDownFade 2.6s ease forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+
+    <!-- 浮動訊息提示 (取代 alert) -->
+    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none"></div>
+
+    <!-- 頂部標題區 -->
+    <header class="pt-6 pb-4 px-4 text-center max-w-6xl mx-auto">
+        <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur px-4 py-1.5 rounded-full shadow-sm border border-indigo-100 mb-3">
+            <span class="text-lg">🪜</span>
+            <span class="text-xs font-bold tracking-wider text-indigo-600 uppercase">Amidakuji / Ghost Leg</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
+            爬格子幸運抽獎遊戲
+        </h1>
+        <p class="mt-2 text-slate-600 text-sm sm:text-base max-w-xl mx-auto">
+            匯入獎品與參加者姓名，自由拖曳調整起點順序，一鍵開始流暢的爬格子動畫！
+        </p>
+
+        <!-- 五步驟導覽條 -->
+        <nav aria-label="遊戲步驟" class="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
+            <a href="#step-1" class="step-badge flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200 text-xs sm:text-sm font-semibold text-indigo-700 hover:border-indigo-300">
+                <span class="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs">1</span>
+                匯入獎品
+            </a>
+            <a href="#step-2" class="step-badge flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200 text-xs sm:text-sm font-semibold text-purple-700 hover:border-purple-300">
+                <span class="w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center text-xs">2</span>
+                匯入姓名
+            </a>
+            <a href="#step-3" class="step-badge flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200 text-xs sm:text-sm font-semibold text-pink-700 hover:border-pink-300">
+                <span class="w-5 h-5 rounded-full bg-pink-600 text-white flex items-center justify-center text-xs">3</span>
+                排列起點
+            </a>
+            <a href="#step-4" class="step-badge flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200 text-xs sm:text-sm font-semibold text-amber-700 hover:border-amber-300">
+                <span class="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs">4</span>
+                開始爬格子
+            </a>
+            <a href="#step-5" class="step-badge flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200 text-xs sm:text-sm font-semibold text-emerald-700 hover:border-emerald-300">
+                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs">5</span>
+                中獎名單
+            </a>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 space-y-6">
+
+        <!-- 步驟一 & 步驟二：資料匯入區 (並排) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+            <!-- 步驟一：匯入獎品 -->
+            <div id="step-1" class="bg-white/90 backdrop-blur rounded-2xl shadow-lg shadow-indigo-100/50 border border-indigo-100 p-5 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold shadow-sm">1</span>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800 leading-tight">匯入獎品</h2>
+                            <p class="text-xs text-slate-500">每行一項，或以逗號分隔</p>
+                        </div>
+                    </div>
+                    <span id="prize-count-badge" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-200">
+                        共 0 項
+                    </span>
+                </div>
+
+                <!-- 批次貼上框 -->
+                <textarea id="prize-textarea" rows="3" placeholder="例如：&#10;頭獎：iPhone 16&#10;貳獎：藍牙耳機&#10;參獎：超商禮券 500元"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 transition resize-none"></textarea>
+
+                <div class="flex flex-wrap gap-2 mt-2.5">
+                    <button id="btn-import-prizes" type="button"
+                        class="btn-game flex-1 sm:flex-none px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">
+                        📥 批次匯入獎品
+                    </button>
+                    <button id="btn-preset-prizes" type="button"
+                        class="btn-game px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold border border-indigo-200 cursor-pointer">
+                        ✨ 預設範例
+                    </button>
+                    <button id="btn-clear-prizes" type="button"
+                        class="btn-game px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-sm font-semibold cursor-pointer">
+                        清空
+                    </button>
+                </div>
+
+                <!-- 單筆新增 -->
+                <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <input id="prize-single-input" type="text" placeholder="單筆新增獎品名稱..."
+                        class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <button id="btn-add-prize" type="button"
+                        class="btn-game px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold cursor-pointer">
+                        ＋ 新增
+                    </button>
+                </div>
+
+                <!-- 獎品清單預覽 -->
+                <div id="prize-list" class="mt-3 flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 步驟二：匯入姓名 -->
+            <div id="step-2" class="bg-white/90 backdrop-blur rounded-2xl shadow-lg shadow-purple-100/50 border border-purple-100 p-5 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 text-white flex items-center justify-center font-bold shadow-sm">2</span>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800 leading-tight">匯入參加者姓名</h2>
+                            <p class="text-xs text-slate-500">每行一項，或以逗號分隔</p>
+                        </div>
+                    </div>
+                    <span id="player-count-badge" class="px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200">
+                        共 0 人
+                    </span>
+                </div>
+
+                <!-- 批次貼上框 -->
+                <textarea id="player-textarea" rows="3" placeholder="例如：&#10;王小明, 陳大華, 林美美&#10;張志強&#10;李小龍"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 transition resize-none"></textarea>
+
+                <div class="flex flex-wrap gap-2 mt-2.5">
+                    <button id="btn-import-players" type="button"
+                        class="btn-game flex-1 sm:flex-none px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold cursor-pointer">
+                        📥 批次匯入姓名
+                    </button>
+                    <button id="btn-preset-players" type="button"
+                        class="btn-game px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-sm font-semibold border border-purple-200 cursor-pointer">
+                        ✨ 預設範例
+                    </button>
+                    <button id="btn-clear-players" type="button"
+                        class="btn-game px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-sm font-semibold cursor-pointer">
+                        清空
+                    </button>
+                </div>
+
+                <!-- 單筆新增 -->
+                <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <input id="player-single-input" type="text" placeholder="單筆新增參加者姓名..."
+                        class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400">
+                    <button id="btn-add-player" type="button"
+                        class="btn-game px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold cursor-pointer">
+                        ＋ 新增
+                    </button>
+                </div>
+
+                <!-- 參加者清單預覽 -->
+                <div id="player-list" class="mt-3 flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 數量不一致提醒橫幅 -->
+        <div id="mismatch-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <span class="text-2xl">⚠️</span>
+                <div>
+                    <p id="mismatch-text" class="text-sm font-bold text-amber-900"></p>
+                    <p class="text-xs text-amber-700 mt-0.5">爬格子遊戲需要相同數量的起點（姓名）與終點（獎品），才能完整進行配對。</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                <button id="btn-auto-fill-prize" type="button"
+                    class="hidden btn-game px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
+                    🎁 自動補齊「銘謝惠顧」
+                </button>
+                <button id="btn-auto-trim" type="button"
+                    class="btn-game px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold cursor-pointer">
+                    ✂️ 自動截斷至相同數量
+                </button>
+            </div>
+        </div>
+
+        <!-- 步驟三 & 步驟四：爬格子遊戲主舞台 -->
+        <section id="step-3" class="bg-white/95 backdrop-blur rounded-3xl shadow-xl shadow-indigo-100/60 border border-white p-4 sm:p-6">
+            <!-- 控制工具列 -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-pink-500 to-amber-500 text-white flex items-center justify-center font-bold shadow-sm">3</span>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 leading-tight">排列起點 & 開始爬格子</h2>
+                        <p class="text-xs text-slate-500">可<strong>拖曳上方姓名標籤</strong>互換順序，或<strong>點擊單一姓名</strong>單獨觀看該路徑</p>
+                    </div>
+                </div>
+
+                <!-- 排序與產生按鈕群 -->
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-shuffle-players" type="button"
+                        class="btn-game px-3.5 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs sm:text-sm font-bold cursor-pointer">
+                        🔀 隨機排列姓名
+                    </button>
+                    <button id="btn-shuffle-prizes" type="button"
+                        class="btn-game px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold cursor-pointer">
+                        🎲 隨機排列獎品
+                    </button>
+                    <button id="btn-regen-lines" type="button"
+                        class="btn-game px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">
+                        🔄 重新產生橫線
+                    </button>
+                </div>
+            </div>
+
+            <!-- 步驟四：主遊戲行動按鈕列 (置於畫布上方置中) -->
+            <div id="step-4" class="flex flex-wrap items-center justify-center gap-3 py-4">
+                <button id="btn-start-all" type="button"
+                    class="btn-game px-6 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-200 cursor-pointer flex items-center gap-2">
+                    <span>🚀</span> 開始爬格子（全部）
+                </button>
+                <button id="btn-show-all" type="button"
+                    class="btn-game px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm cursor-pointer">
+                    ⚡ 顯示全部結果（跳過動畫）
+                </button>
+                <button id="btn-reset-game" type="button"
+                    class="btn-game px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm cursor-pointer">
+                    ↩️ 重置路徑
+                </button>
+            </div>
+
+            <!-- 畫布與標籤捲動容器 (確保手機版不爆版) -->
+            <div class="w-full overflow-x-auto pb-2 rounded-2xl bg-slate-50/70 border border-slate-200/80 p-3 sm:p-4">
+                <div id="board-inner" class="mx-auto relative min-w-[320px]">
+                    <!-- 上方參加者姓名列 (支援 Drag & Drop + 點擊單獨執行動畫) -->
+                    <div id="top-players-row" class="grid gap-1 sm:gap-2 mb-2 items-end">
+                        <!-- 動態生成 -->
+                    </div>
+
+                    <!-- 爬格子 Canvas 容器 -->
+                    <div id="canvas-wrapper" class="relative w-full h-[360px] sm:h-[420px]">
+                        <canvas id="amidakuji-canvas" class="block w-full h-full rounded-xl"></canvas>
+                        <!-- 空狀態提示 -->
+                        <div id="empty-board-hint" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 bg-slate-50/90 rounded-xl">
+                            <span class="text-4xl mb-2">🪜</span>
+                            <p class="text-sm font-semibold">請先在步驟一、二匯入至少 2 項獎品與姓名</p>
+                        </div>
+                    </div>
+
+                    <!-- 下方獎品列 -->
+                    <div id="bottom-prizes-row" class="grid gap-1 sm:gap-2 mt-2 items-start">
+                        <!-- 動態生成 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 步驟五：中獎者結果清單 -->
+        <section id="step-5" class="bg-white/95 backdrop-blur rounded-3xl shadow-xl shadow-emerald-100/50 border border-emerald-100 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center font-bold shadow-sm">5</span>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 leading-tight">中獎結果清單</h2>
+                        <p class="text-xs text-slate-500">動畫完成後自動更新配對結果</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- 僅顯示中獎者開關 -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+                        <input id="toggle-winners-only" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer">
+                        <span class="text-xs sm:text-sm font-bold text-emerald-800">僅顯示中獎者</span>
+                    </label>
+
+                    <!-- 一鍵複製結果 -->
+                    <button id="btn-copy-results" type="button"
+                        class="btn-game px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1.5">
+                        📋 複製結果
+                    </button>
+                </div>
+            </div>
+
+            <!-- 結果顯示區 -->
+            <div id="results-container" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div class="col-span-full py-10 text-center text-slate-400">
+                    <span class="text-3xl block mb-2">🎉</span>
+                    <p class="text-sm font-medium">尚未產生結果，請點擊上方「開始爬格子」或單一參加者姓名！</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-10 text-center text-xs text-slate-400 px-4">
+        <p>爬格子遊戲 Amidakuji • 支援滑鼠拖曳與觸控排序 • 資料僅於本機瀏覽器處理</p>
+    </footer>
+
+    <script>
+        /* =========================================================
+           1. 狀態管理與色票設定
+           ========================================================= */
+        const PATH_COLORS = [
+            '#ef4444', // 紅
+            '#3b82f6', // 藍
+            '#10b981', // 綠
+            '#f59e0b', // 橘
+            '#8b5cf6', // 紫
+            '#ec4899', // 粉
+            '#06b6d4', // 青
+            '#f97316', // 深橘
+            '#6366f1', // 靛
+            '#14b8a6', // 藍綠
+            '#e11d48', // 玫紅
+            '#84cc16'  // 萊姆綠
+        ];
+
+        const state = {
+            prizes: ['頭獎：藍牙耳機', '貳獎：超商禮券 500元', '參獎：咖啡兌換券', '特別獎：精美好禮', '銘謝惠顧'],
+            players: ['王小明', '陳大華', '林美美', '張志強', '李小龍'],
+            // 橫線資料：每個元素為 { row: number (0~rows-1), col: number (連接 col 與 col+1) }
+            rungs: [],
+            rows: 10,
+            // 路徑動畫與結果追蹤
+            completedIndices: new Set(), // 已完成爬格子的起點 index
+            activePaths: [],             // 目前正在執行動畫的路徑物件
+            results: [],                 // [{ playerIdx, player, prizeIdx, prize, color }]
+            isAnimatingAll: false,
+            animationFrameId: null,
+            // 拖曳排序狀態
+            dragSrcIdx: null
+        };
+
+        // DOM 元素快取
+        const el = {
+            prizeTextarea: document.getElementById('prize-textarea'),
+            prizeSingleInput: document.getElementById('prize-single-input'),
+            prizeList: document.getElementById('prize-list'),
+            prizeCountBadge: document.getElementById('prize-count-badge'),
+
+            playerTextarea: document.getElementById('player-textarea'),
+            playerSingleInput: document.getElementById('player-single-input'),
+            playerList: document.getElementById('player-list'),
+            playerCountBadge: document.getElementById('player-count-badge'),
+
+            mismatchBanner: document.getElementById('mismatch-banner'),
+            mismatchText: document.getElementById('mismatch-text'),
+            btnAutoFillPrize: document.getElementById('btn-auto-fill-prize'),
+            btnAutoTrim: document.getElementById('btn-auto-trim'),
+
+            boardInner: document.getElementById('board-inner'),
+            topPlayersRow: document.getElementById('top-players-row'),
+            bottomPrizesRow: document.getElementById('bottom-prizes-row'),
+            canvasWrapper: document.getElementById('canvas-wrapper'),
+            canvas: document.getElementById('amidakuji-canvas'),
+            emptyBoardHint: document.getElementById('empty-board-hint'),
+
+            resultsContainer: document.getElementById('results-container'),
+            toggleWinnersOnly: document.getElementById('toggle-winners-only'),
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        const ctx = el.canvas.getContext('2d');
+
+        /* =========================================================
+           2. 工具函式
+           ========================================================= */
+
+        /** 顯示浮動提示訊息（取代原生 alert） */
+        function showToast(message, type = 'info') {
+            const colors = {
+                info: 'bg-slate-800 text-white',
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                error: 'bg-rose-600 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `toast-msg px-4 py-2.5 rounded-2xl shadow-lg text-sm font-bold flex items-center gap-2 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            el.toastContainer.innerHTML = '';
+            el.toastContainer.appendChild(toast);
+            setTimeout(() => toast.remove(), 2700);
+        }
+
+        /** 解析文字框內容（支援換行、半形逗號、全形逗號） */
+        function parseBatchInput(text) {
+            return text
+                .split(/[\r\n,，]+/)
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+        }
+
+        /** 取得參加者對應顏色 */
+        function getPlayerColor(index) {
+            return PATH_COLORS[index % PATH_COLORS.length];
+        }
+
+        /** 判斷是否為未中獎項目（銘謝惠顧 / 再接再厲 / 未中獎 / 槓龜） */
+        function isConsolationPrize(prizeText) {
+            const keywords = ['銘謝惠顧', '再接再厲', '未中獎', '沒中獎', '槓龜', '下次再來'];
+            return keywords.some(k => prizeText.includes(k));
+        }
+
+        /** 洗牌陣列（Fisher-Yates） */
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /** 複製文字到剪貼簿（使用 execCommand 確保 iFrame 相容性） */
+        function copyToClipboard(text) {
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.left = '-9999px';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            let success = false;
+            try {
+                success = document.execCommand('copy');
+            } catch (err) {
+                success = false;
+            }
+            document.body.removeChild(tempTextarea);
+            return success;
+        }
+
+        /* =========================================================
+           3. 爬格子核心邏輯（橫線產生與路徑計算）
+           ========================================================= */
+
+        /** 產生隨機橫線（確保相鄰欄位在同一列不會重疊） */
+        function generateRungs() {
+            const n = Math.min(state.players.length, state.prizes.length);
+            state.rungs = [];
+            if (n < 2) return;
+
+            // 根據人數動態決定橫線層數
+            state.rows = Math.max(8, Math.min(16, n * 2 + 2));
+
+            for (let r = 0; r < state.rows; r++) {
+                let c = 0;
+                while (c < n - 1) {
+                    // 45% 機率在此產生橫線
+                    if (Math.random() < 0.45) {
+                        state.rungs.push({ row: r, col: c });
+                        c += 2; // 跳過下一欄，保證同一層不會有相鄰重疊橫線
+                    } else {
+                        c += 1;
+                    }
+                }
+            }
+
+            // 確保至少有一條橫線，避免過於單調
+            if (state.rungs.length === 0) {
+                state.rungs.push({ row: Math.floor(state.rows / 2), col: 0 });
+            }
+        }
+
+        /** 計算某個起點參加者的完整移動路徑點 (正規化座標 {col, yRatio}) */
+        function calculatePath(startCol) {
+            let currentCol = startCol;
+            const points = [{ col: currentCol, yRatio: 0 }];
+            const rowStep = 1 / (state.rows + 1);
+
+            for (let r = 0; r < state.rows; r++) {
+                const y = (r + 1) * rowStep;
+                // 垂直移動到該層
+                points.push({ col: currentCol, yRatio: y });
+
+                // 檢查是否有向右的橫線 (col === currentCol)
+                const rightRung = state.rungs.find(rg => rg.row === r && rg.col === currentCol);
+                if (rightRung) {
+                    currentCol += 1;
+                    points.push({ col: currentCol, yRatio: y });
+                    continue;
+                }
+
+                // 檢查是否有向左的橫線 (col === currentCol - 1)
+                const leftRung = state.rungs.find(rg => rg.row === r && rg.col === currentCol - 1);
+                if (leftRung) {
+                    currentCol -= 1;
+                    points.push({ col: currentCol, yRatio: y });
+                }
+            }
+
+            // 垂直移動到底部
+            points.push({ col: currentCol, yRatio: 1 });
+
+            return {
+                startCol,
+                endCol: currentCol,
+                points
+            };
+        }
+
+        /* =========================================================
+           4. UI 渲染函式（清單、對齊提醒、遊戲盤面、結果）
+           ========================================================= */
+
+        /** 渲染步驟一與二的清單標籤及數量檢查 */
+        function renderSetupLists() {
+            // 獎品數量與標籤
+            el.prizeCountBadge.textContent = `共 ${state.prizes.length} 項`;
+            el.prizeList.innerHTML = '';
+            state.prizes.forEach((prize, idx) => {
+                const isCons = isConsolationPrize(prize);
+                const chip = document.createElement('div');
+                chip.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                    isCons ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                }`;
+                chip.innerHTML = `
+                    <span>${isCons ? '💨' : '🎁'} ${escapeHtml(prize)}</span>
+                    <button type="button" class="text-slate-400 hover:text-rose-500 font-bold cursor-pointer ml-0.5" aria-label="刪除">&times;</button>
+                `;
+                chip.querySelector('button').addEventListener('click', () => {
+                    state.prizes.splice(idx, 1);
+                    resetGameAndRebuild(true);
+                });
+                el.prizeList.appendChild(chip);
+            });
+
+            // 參加者數量與標籤
+            el.playerCountBadge.textContent = `共 ${state.players.length} 人`;
+            el.playerList.innerHTML = '';
+            state.players.forEach((player, idx) => {
+                const color = getPlayerColor(idx);
+                const chip = document.createElement('div');
+                chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-sm';
+                chip.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color:${color}"></span>
+                    <span>${escapeHtml(player)}</span>
+                    <button type="button" class="text-slate-400 hover:text-rose-500 font-bold cursor-pointer ml-0.5" aria-label="刪除">&times;</button>
+                `;
+                chip.querySelector('button').addEventListener('click', () => {
+                    state.players.splice(idx, 1);
+                    resetGameAndRebuild(true);
+                });
+                el.playerList.appendChild(chip);
+            });
+
+            // 數量不一致檢查
+            const diff = state.players.length - state.prizes.length;
+            if (diff !== 0 && (state.players.length > 0 || state.prizes.length > 0)) {
+                el.mismatchBanner.classList.remove('hidden');
+                if (diff > 0) {
+                    el.mismatchText.textContent = `參加者 (${state.players.length} 人) 比 獎品 (${state.prizes.length} 項) 多了 ${diff} 個！`;
+                    el.btnAutoFillPrize.classList.remove('hidden');
+                } else {
+                    el.mismatchText.textContent = `獎品 (${state.prizes.length} 項) 比 參加者 (${state.players.length} 人) 多了 ${Math.abs(diff)} 個！`;
+                    el.btnAutoFillPrize.classList.add('hidden');
+                }
+            } else {
+                el.mismatchBanner.classList.add('hidden');
+            }
+        }
+
+        /** 防止 XSS */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /** 渲染爬格子上方姓名（含拖曳排序）與下方獎品 */
+        function renderBoardLabels() {
+            const count = Math.min(state.players.length, state.prizes.length);
+            if (count < 2) {
+                el.emptyBoardHint.classList.remove('hidden');
+                el.topPlayersRow.innerHTML = '';
+                el.bottomPrizesRow.innerHTML = '';
+                el.boardInner.style.minWidth = '100%';
+                return;
+            }
+
+            el.emptyBoardHint.classList.add('hidden');
+            // 依據人數確保最小寬度，讓手機版可水平滑動不擠壓文字
+            const minColWidth = 88;
+            el.boardInner.style.minWidth = `${Math.max(320, count * minColWidth)}px`;
+            el.topPlayersRow.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+            el.bottomPrizesRow.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+
+            // 渲染上方參加者姓名標籤
+            el.topPlayersRow.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const name = state.players[i];
+                const color = getPlayerColor(i);
+                const isDone = state.completedIndices.has(i);
+
+                const btn = document.createElement('div');
+                btn.className = `participant-chip relative flex flex-col items-center justify-center p-2 rounded-xl border-2 cursor-grab active:cursor-grabbing text-center shadow-sm ${
+                    isDone ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-200 hover:border-indigo-300'
+                }`;
+                btn.setAttribute('draggable', 'true');
+                btn.dataset.index = i;
+                btn.style.borderTopColor = color;
+                btn.style.borderTopWidth = '4px';
+                btn.title = '拖曳可互換位置，點擊可單獨觀看爬格子路徑';
+
+                btn.innerHTML = `
+                    <span class="text-[10px] text-slate-400 font-bold mb-0.5">#${i + 1}</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-800 break-all line-clamp-2 leading-tight">${escapeHtml(name)}</span>
+                    <span class="mt-1 w-2.5 h-2.5 rounded-full" style="background-color:${color}"></span>
+                `;
+
+                // 點擊單獨執行動畫
+                btn.addEventListener('click', (e) => {
+                    // 防止拖曳剛結束時誤觸
+                    if (btn.classList.contains('dragging')) return;
+                    startSinglePath(i);
+                });
+
+                // 桌面滑鼠 Drag & Drop
+                btn.addEventListener('dragstart', (e) => {
+                    state.dragSrcIdx = i;
+                    btn.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(i));
+                });
+
+                btn.addEventListener('dragend', () => {
+                    btn.classList.remove('dragging');
+                    document.querySelectorAll('.participant-chip').forEach(c => c.classList.remove('drag-over'));
+                });
+
+                btn.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (state.dragSrcIdx !== i) {
+                        btn.classList.add('drag-over');
+                    }
+                });
+
+                btn.addEventListener('dragleave', () => {
+                    btn.classList.remove('drag-over');
+                });
+
+                btn.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    btn.classList.remove('drag-over');
+                    const srcIdx = state.dragSrcIdx;
+                    if (srcIdx !== null && srcIdx !== i) {
+                        swapPlayers(srcIdx, i);
+                    }
+                    state.dragSrcIdx = null;
+                });
+
+                // 手機觸控友善拖曳排序
+                let touchStartIdx = null;
+                btn.addEventListener('touchstart', () => {
+                    touchStartIdx = i;
+                    btn.classList.add('dragging');
+                }, { passive: true });
+
+                btn.addEventListener('touchend', (e) => {
+                    btn.classList.remove('dragging');
+                    if (touchStartIdx === null) return;
+                    const touch = e.changedTouches[0];
+                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.participant-chip');
+                    if (targetEl && targetEl.dataset.index !== undefined) {
+                        const targetIdx = parseInt(targetEl.dataset.index, 10);
+                        if (targetIdx !== touchStartIdx) {
+                            swapPlayers(touchStartIdx, targetIdx);
+                        }
+                    }
+                    touchStartIdx = null;
+                });
+
+                el.topPlayersRow.appendChild(btn);
+            }
+
+            // 渲染下方獎品標籤
+            el.bottomPrizesRow.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const prize = state.prizes[i];
+                const isCons = isConsolationPrize(prize);
+                // 檢查是否已有參加者抵達此獎品
+                const winnerRes = state.results.find(r => r.prizeIdx === i);
+
+                const box = document.createElement('div');
+                box.className = `flex flex-col items-center justify-center p-2 rounded-xl border-2 text-center transition-all min-h-[60px] ${
+                    winnerRes
+                        ? 'bg-amber-50/90 border-amber-400 shadow-md scale-[1.02]'
+                        : isCons
+                            ? 'bg-slate-100/80 border-slate-200 text-slate-500'
+                            : 'bg-indigo-50/70 border-indigo-200 text-indigo-900'
+                }`;
+                box.innerHTML = `
+                    <span class="text-sm leading-none mb-1">${isCons ? '💨' : '🎁'}</span>
+                    <span class="text-xs sm:text-sm font-bold break-all line-clamp-2 leading-tight">${escapeHtml(prize)}</span>
+                    ${winnerRes ? `<span class="mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold text-white truncate max-w-full" style="background-color:${winnerRes.color}">${escapeHtml(winnerRes.player)}</span>` : ''}
+                `;
+                el.bottomPrizesRow.appendChild(box);
+            }
+        }
+
+        /** 互換兩位參加者位置 */
+        function swapPlayers(idxA, idxB) {
+            const temp = state.players[idxA];
+            state.players[idxA] = state.players[idxB];
+            state.players[idxB] = temp;
+            clearPathsOnly();
+            renderSetupLists();
+            renderBoardLabels();
+            drawCanvas();
+            showToast(`已交換「${state.players[idxB]}」與「${state.players[idxA]}」的位置`, 'info');
+        }
+
+        /** 渲染步驟五：中獎結果清單 */
+        function renderResults() {
+            const winnersOnly = el.toggleWinnersOnly.checked;
+            let list = [...state.results].sort((a, b) => a.playerIdx - b.playerIdx);
+            if (winnersOnly) {
+                list = list.filter(item => !isConsolationPrize(item.prize));
+            }
+
+            if (state.results.length === 0) {
+                el.resultsContainer.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-slate-400">
+                        <span class="text-3xl block mb-2">🎉</span>
+                        <p class="text-sm font-medium">尚未產生結果，請點擊上方「開始爬格子」或單一參加者姓名！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (list.length === 0) {
+                el.resultsContainer.innerHTML = `
+                    <div class="col-span-full py-8 text-center text-slate-400">
+                        <p class="text-sm font-medium">目前沒有符合「僅顯示中獎者」的項目</p>
+                    </div>
+                `;
+                return;
+            }
+
+            el.resultsContainer.innerHTML = '';
+            list.forEach((item, i) => {
+                const isCons = isConsolationPrize(item.prize);
+                const card = document.createElement('div');
+                card.className = `animate-pop-in flex items-center justify-between gap-3 p-3.5 rounded-2xl border shadow-sm ${
+                    isCons ? 'bg-slate-50 border-slate-200' : 'bg-gradient-to-r from-white to-emerald-50/60 border-emerald-200'
+                }`;
+                card.style.animationDelay = `${Math.min(i * 40, 300)}ms`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm" style="background-color:${item.color}"></span>
+                        <span class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(item.player)}</span>
+                    </div>
+                    <span class="text-slate-400 font-bold shrink-0">→</span>
+                    <div class="text-right min-w-0">
+                        <span class="inline-block px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold truncate max-w-[160px] ${
+                            isCons ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-800'
+                        }">
+                            ${isCons ? '' : '🎁 '}${escapeHtml(item.prize)}
+                        </span>
+                    </div>
+                `;
+                el.resultsContainer.appendChild(card);
+            });
+        }
+
+        /* =========================================================
+           5. Canvas 繪圖與平滑動畫引擎
+           ========================================================= */
+
+        /** 調整 Canvas 尺寸以適應容器並支援高解析度 (DPR) */
+        function resizeCanvas() {
+            const rect = el.canvasWrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            el.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            el.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawCanvas();
+        }
+
+        /** 將邏輯座標 (col, yRatio) 轉換為 Canvas 實際像素座標 */
+        function getCanvasCoord(col, yRatio, count, width, height) {
+            const colWidth = width / count;
+            const x = col * colWidth + colWidth / 2;
+            const padY = 12;
+            const y = padY + yRatio * (height - padY * 2);
+            return { x, y };
+        }
+
+        /** 繪製整個爬格子盤面與所有動態/已完成路徑 */
+        function drawCanvas() {
+            const rect = el.canvasWrapper.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+            ctx.clearRect(0, 0, width, height);
+
+            const count = Math.min(state.players.length, state.prizes.length);
+            if (count < 2) return;
+
+            const rowStep = 1 / (state.rows + 1);
+
+            // 1. 繪製底層垂直線
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            for (let c = 0; c < count; c++) {
+                const start = getCanvasCoord(c, 0, count, width, height);
+                const end = getCanvasCoord(c, 1, count, width, height);
+                ctx.beginPath();
+                ctx.moveTo(start.x, start.y);
+                ctx.lineTo(end.x, end.y);
+                ctx.stroke();
+            }
+
+            // 2. 繪製底層隨機橫線
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 3.5;
+            state.rungs.forEach(rung => {
+                const yRatio = (rung.row + 1) * rowStep;
+                const p1 = getCanvasCoord(rung.col, yRatio, count, width, height);
+                const p2 = getCanvasCoord(rung.col + 1, yRatio, count, width, height);
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+            });
+
+            // 3. 繪製已完成的路徑（實線）
+            state.completedIndices.forEach(idx => {
+                const pathObj = calculatePath(idx);
+                drawPathPolyline(pathObj.points, 1, getPlayerColor(idx), count, width, height, false);
+            });
+
+            // 4. 繪製正在執行動畫的路徑（含滑動光點）
+            state.activePaths.forEach(ap => {
+                drawPathPolyline(ap.points, ap.progress, ap.color, count, width, height, true);
+            });
+        }
+
+        /** 依據進度 (0~1) 繪製單條路徑折線與滑動圓球 */
+        function drawPathPolyline(points, progress, color, count, width, height, showDot) {
+            if (points.length < 2) return;
+
+            // 先計算各線段像素長度
+            const coords = points.map(p => getCanvasCoord(p.col, p.yRatio, count, width, height));
+            let totalLen = 0;
+            const segLengths = [];
+            for (let i = 0; i < coords.length - 1; i++) {
+                const len = Math.hypot(coords[i + 1].x - coords[i].x, coords[i + 1].y - coords[i].y);
+                segLengths.push(len);
+                totalLen += len;
+            }
+
+            const targetLen = totalLen * Math.min(1, Math.max(0, progress));
+            let drawnLen = 0;
+            let currentHead = coords[0];
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = showDot ? 6 : 5;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            if (!showDot) ctx.globalAlpha = 0.85;
+
+            ctx.beginPath();
+            ctx.moveTo(coords[0].x, coords[0].y);
+
+            for (let i = 0; i < segLengths.length; i++) {
+                const segLen = segLengths[i];
+                if (drawnLen + segLen <= targetLen) {
+                    ctx.lineTo(coords[i + 1].x, coords[i + 1].y);
+                    currentHead = coords[i + 1];
+                    drawnLen += segLen;
+                } else {
+                    const remain = targetLen - drawnLen;
+                    const ratio = segLen === 0 ? 0 : remain / segLen;
+                    const x = coords[i].x + (coords[i + 1].x - coords[i].x) * ratio;
+                    const y = coords[i].y + (coords[i + 1].y - coords[i].y) * ratio;
+                    ctx.lineTo(x, y);
+                    currentHead = { x, y };
+                    break;
+                }
+            }
+            ctx.stroke();
+
+            // 繪製移動中的小圓球
+            if (showDot && progress < 1) {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(currentHead.x, currentHead.y, 9, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(currentHead.x, currentHead.y, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        /** 動畫迴圈 */
+        function animationLoop() {
+            const speed = 0.016; // 控制下降速度（約 1 秒完成）
+            let anyRunning = false;
+            const newlyCompleted = [];
+
+            state.activePaths.forEach(ap => {
+                if (ap.progress < 1) {
+                    ap.progress = Math.min(1, ap.progress + speed);
+                    anyRunning = true;
+                    if (ap.progress >= 1) {
+                        newlyCompleted.push(ap);
+                    }
+                }
+            });
+
+            if (newlyCompleted.length > 0) {
+                newlyCompleted.forEach(ap => {
+                    recordResult(ap.startCol, ap.endCol);
+                    state.completedIndices.add(ap.startCol);
+                });
+                state.activePaths = state.activePaths.filter(ap => ap.progress < 1);
+                renderBoardLabels();
+                renderResults();
+            }
+
+            drawCanvas();
+
+            if (anyRunning) {
+                state.animationFrameId = requestAnimationFrame(animationLoop);
+            } else {
+                state.animationFrameId = null;
+                state.isAnimatingAll = false;
+                if (state.results.length === Math.min(state.players.length, state.prizes.length) && state.results.length > 0) {
+                    showToast('🎉 所有爬格子結果已揭曉！', 'success');
+                }
+            }
+        }
+
+        /** 記錄單筆配對結果 */
+        function recordResult(playerIdx, prizeIdx) {
+            // 避免重複記錄
+            if (state.results.some(r => r.playerIdx === playerIdx)) return;
+            state.results.push({
+                playerIdx,
+                player: state.players[playerIdx],
+                prizeIdx,
+                prize: state.prizes[prizeIdx],
+                color: getPlayerColor(playerIdx)
+            });
+        }
+
+        /** 驗證是否可開始遊戲 */
+        function validateReady() {
+            const pLen = state.players.length;
+            const rLen = state.prizes.length;
+            if (pLen < 2 || rLen < 2) {
+                showToast('請至少匯入 2 項獎品與 2 位參加者！', 'warning');
+                return false;
+            }
+            if (pLen !== rLen) {
+                showToast('參加者與獎品數量不一致，請先補齊或調整！', 'warning');
+                el.mismatchBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+            }
+            return true;
+        }
+
+        /** 啟動單一參加者路徑動畫 */
+        function startSinglePath(idx) {
+            if (!validateReady()) return;
+            if (state.completedIndices.has(idx) || state.activePaths.some(ap => ap.startCol === idx)) {
+                showToast(`「${state.players[idx]}」已經爬過囉！`, 'info');
+                return;
+            }
+            const pathObj = calculatePath(idx);
+            state.activePaths.push({
+                startCol: idx,
+                endCol: pathObj.endCol,
+                points: pathObj.points,
+                color: getPlayerColor(idx),
+                progress: 0
+            });
+            if (!state.animationFrameId) {
+                state.animationFrameId = requestAnimationFrame(animationLoop);
+            }
+        }
+
+        /** 啟動全部參加者同時爬格子動畫 */
+        function startAllPaths() {
+            if (!validateReady()) return;
+            clearPathsOnly();
+            const count = state.players.length;
+            state.isAnimatingAll = true;
+            for (let i = 0; i < count; i++) {
+                const pathObj = calculatePath(i);
+                state.activePaths.push({
+                    startCol: i,
+                    endCol: pathObj.endCol,
+                    points: pathObj.points,
+                    color: getPlayerColor(i),
+                    progress: 0
+                });
+            }
+            if (!state.animationFrameId) {
+                state.animationFrameId = requestAnimationFrame(animationLoop);
+            }
+        }
+
+        /** 跳過動畫，直接顯示全部結果 */
+        function showAllResultsImmediately() {
+            if (!validateReady()) return;
+            if (state.animationFrameId) {
+                cancelAnimationFrame(state.animationFrameId);
+                state.animationFrameId = null;
+            }
+            state.activePaths = [];
+            state.completedIndices.clear();
+            state.results = [];
+            const count = state.players.length;
+            for (let i = 0; i < count; i++) {
+                const pathObj = calculatePath(i);
+                state.completedIndices.add(i);
+                recordResult(i, pathObj.endCol);
+            }
+            renderBoardLabels();
+            drawCanvas();
+            renderResults();
+            showToast('⚡ 已顯示所有爬格子結果！', 'success');
+        }
+
+        /** 清除路徑與結果（保留橫線與排序） */
+        function clearPathsOnly() {
+            if (state.animationFrameId) {
+                cancelAnimationFrame(state.animationFrameId);
+                state.animationFrameId = null;
+            }
+            state.activePaths = [];
+            state.completedIndices.clear();
+            state.results = [];
+            state.isAnimatingAll = false;
+            renderBoardLabels();
+            drawCanvas();
+            renderResults();
+        }
+
+        /** 重置遊戲並視需要重新產生橫線 */
+        function resetGameAndRebuild(regenLines = false) {
+            if (state.animationFrameId) {
+                cancelAnimationFrame(state.animationFrameId);
+                state.animationFrameId = null;
+            }
+            state.activePaths = [];
+            state.completedIndices.clear();
+            state.results = [];
+            state.isAnimatingAll = false;
+            if (regenLines) {
+                generateRungs();
+            }
+            renderSetupLists();
+            renderBoardLabels();
+            resizeCanvas();
+            renderResults();
+        }
+
+        /* =========================================================
+           6. 事件綁定
+           ========================================================= */
+
+        // 步驟一：獎品操作
+        document.getElementById('btn-import-prizes').addEventListener('click', () => {
+            const items = parseBatchInput(el.prizeTextarea.value);
+            if (items.length === 0) {
+                showToast('請先在文字框輸入獎品內容', 'warning');
+                return;
+            }
+            state.prizes = items;
+            el.prizeTextarea.value = '';
+            resetGameAndRebuild(true);
+            showToast(`成功匯入 ${items.length} 項獎品！`, 'success');
+        });
+
+        document.getElementById('btn-preset-prizes').addEventListener('click', () => {
+            state.prizes = ['頭獎：iPad 平板', '貳獎：無線降噪耳機', '參獎：百貨禮券 1000元', '肆獎：保溫隨行杯', '伍獎：超商咖啡券', '銘謝惠顧'];
+            resetGameAndRebuild(true);
+            showToast('已載入預設獎品範例！', 'success');
+        });
+
+        document.getElementById('btn-clear-prizes').addEventListener('click', () => {
+            state.prizes = [];
+            resetGameAndRebuild(true);
+        });
+
+        const addSinglePrize = () => {
+            const val = el.prizeSingleInput.value.trim();
+            if (!val) return;
+            state.prizes.push(val);
+            el.prizeSingleInput.value = '';
+            resetGameAndRebuild(true);
+        };
+        document.getElementById('btn-add-prize').addEventListener('click', addSinglePrize);
+        el.prizeSingleInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addSinglePrize(); });
+
+        // 步驟二：姓名操作
+        document.getElementById('btn-import-players').addEventListener('click', () => {
+            const items = parseBatchInput(el.playerTextarea.value);
+            if (items.length === 0) {
+                showToast('請先在文字框輸入參加者姓名', 'warning');
+                return;
+            }
+            state.players = items;
+            el.playerTextarea.value = '';
+            resetGameAndRebuild(true);
+            showToast(`成功匯入 ${items.length} 位參加者！`, 'success');
+        });
+
+        document.getElementById('btn-preset-players').addEventListener('click', () => {
+            state.players = ['王小明', '陳大華', '林美美', '張志強', '李小龍', '周杰倫'];
+            resetGameAndRebuild(true);
+            showToast('已載入預設參加者範例！', 'success');
+        });
+
+        document.getElementById('btn-clear-players').addEventListener('click', () => {
+            state.players = [];
+            resetGameAndRebuild(true);
+        });
+
+        const addSinglePlayer = () => {
+            const val = el.playerSingleInput.value.trim();
+            if (!val) return;
+            state.players.push(val);
+            el.playerSingleInput.value = '';
+            resetGameAndRebuild(true);
+        };
+        document.getElementById('btn-add-player').addEventListener('click', addSinglePlayer);
+        el.playerSingleInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addSinglePlayer(); });
+
+        // 數量不一致修正
+        el.btnAutoFillPrize.addEventListener('click', () => {
+            const diff = state.players.length - state.prizes.length;
+            for (let i = 0; i < diff; i++) {
+                state.prizes.push('銘謝惠顧');
+            }
+            resetGameAndRebuild(true);
+            showToast(`已自動補齊 ${diff} 個「銘謝惠顧」`, 'success');
+        });
+
+        el.btnAutoTrim.addEventListener('click', () => {
+            const minLen = Math.min(state.players.length, state.prizes.length);
+            state.players = state.players.slice(0, minLen);
+            state.prizes = state.prizes.slice(0, minLen);
+            resetGameAndRebuild(true);
+            showToast(`已將雙方數量調整為 ${minLen}`, 'info');
+        });
+
+        // 步驟三：排序與產生
+        document.getElementById('btn-shuffle-players').addEventListener('click', () => {
+            if (state.players.length < 2) return;
+            state.players = shuffleArray(state.players);
+            clearPathsOnly();
+            renderSetupLists();
+            showToast('🔀 已隨機排列參加者順序！', 'info');
+        });
+
+        document.getElementById('btn-shuffle-prizes').addEventListener('click', () => {
+            if (state.prizes.length < 2) return;
+            state.prizes = shuffleArray(state.prizes);
+            clearPathsOnly();
+            renderSetupLists();
+            showToast('🎲 已隨機排列獎品順序！', 'info');
+        });
+
+        document.getElementById('btn-regen-lines').addEventListener('click', () => {
+            generateRungs();
+            clearPathsOnly();
+            showToast('🔄 已重新產生隨機橫線！', 'info');
+        });
+
+        // 步驟四：開始與控制
+        document.getElementById('btn-start-all').addEventListener('click', startAllPaths);
+        document.getElementById('btn-show-all').addEventListener('click', showAllResultsImmediately);
+        document.getElementById('btn-reset-game').addEventListener('click', () => {
+            clearPathsOnly();
+            showToast('已重置路徑，可重新開始', 'info');
+        });
+
+        // 步驟五：結果篩選與複製
+        el.toggleWinnersOnly.addEventListener('change', renderResults);
+        document.getElementById('btn-copy-results').addEventListener('click', () => {
+            if (state.results.length === 0) {
+                showToast('目前尚無結果可複製', 'warning');
+                return;
+            }
+            const winnersOnly = el.toggleWinnersOnly.checked;
+            let list = [...state.results].sort((a, b) => a.playerIdx - b.playerIdx);
+            if (winnersOnly) {
+                list = list.filter(item => !isConsolationPrize(item.prize));
+            }
+            const text = list.map((item, idx) => `${idx + 1}. ${item.player} → ${item.prize}`).join('\n');
+            if (copyToClipboard(text)) {
+                showToast('📋 已複製中獎名單至剪貼簿！', 'success');
+            } else {
+                showToast('複製失敗，請手動選取複製', 'error');
+            }
+        });
+
+        // 視窗大小變更時重繪 Canvas
+        window.addEventListener('resize', resizeCanvas);
+
+        // 初始化啟動
+        window.addEventListener('load', () => {
+            resetGameAndRebuild(true);
+        });
+    </script>
+</body>
+</html>

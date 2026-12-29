@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>口語評審專家：背誦測驗（字格解鎖版）</title>
+  <style>
+    :root {
+      --bg-sky: #e0f4ff;
+      --bg-cream: #fffdf5;
+      --card-bg: #ffffff;
+      --primary: #0284c7;
+      --sunny: #f59e0b;
+      --sunny-light: #fef3c7;
+      --mint: #10b981;
+      --mint-light: #d1fae5;
+      --coral: #f43f5e;
+      --coral-light: #ffe4e6;
+      --cursor: #0284c7;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.12), 0 8px 10px -6px rgba(2, 132, 199, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      background: linear-gradient(135deg, var(--bg-sky) 0%, #f0fdf4 50%, var(--bg-cream) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 3px solid #bae6fd;
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .brand-icon {
+      width: 48px; height: 48px; border-radius: 16px;
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+      color: #fff;
+    }
+    .brand-title { font-size: clamp(1.2rem, 2.2vw, 1.8rem); font-weight: 900; color: #0369a1; }
+    .brand-sub { font-size: clamp(0.75rem, 1.1vw, 0.95rem); color: var(--text-muted); font-weight: 600; }
+
+    .badge {
+      background: var(--sunny-light); color: #b45309;
+      padding: 8px 16px; border-radius: 999px; font-weight: 800;
+      border: 2px solid #fde68a;
+    }
+
+    main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: clamp(16px, 2.5vw, 36px); }
+    .hidden { display: none !important; }
+
+    .hero { text-align: center; margin-bottom: 28px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.6rem); color: #0c4a6e; font-weight: 900; margin-bottom: 8px; }
+    .hero p { color: #475569; font-size: clamp(0.95rem, 1.4vw, 1.2rem); }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 22px;
+    }
+    @media (min-width: 1400px) { .category-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .cat-card {
+      background: var(--card-bg); border-radius: var(--radius-lg); padding: 26px;
+      box-shadow: var(--shadow); border: 3px solid transparent; cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s; display: flex; flex-direction: column; gap: 12px;
+    }
+    .cat-card:hover { transform: translateY(-5px); border-color: #38bdf8; }
+    .cat-card.passed { border-color: var(--mint); }
+    .cat-top { display: flex; justify-content: space-between; align-items: center; }
+    .cat-icon { width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+    .cat-crown { background: var(--mint-light); color: #047857; padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 0.9rem; }
+    .cat-title { font-size: 1.45rem; font-weight: 900; color: #0f172a; }
+    .cat-desc { color: var(--text-muted); line-height: 1.5; flex: 1; }
+    .cat-footer { display: flex; justify-content: space-between; font-weight: 800; color: var(--primary); padding-top: 10px; border-top: 2px dashed #e2e8f0; }
+
+    .quiz-topbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .btn {
+      border: none; border-radius: var(--radius-md); padding: 11px 18px;
+      font-size: clamp(0.95rem, 1.2vw, 1.1rem); font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; font-family: inherit;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-back { background: #fff; color: #334155; border: 2px solid #cbd5e1; }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; }
+    .btn-sunny { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #78350f; }
+
+    .toggle-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .toggle-pill {
+      background: #fff; border: 2px solid #cbd5e1; padding: 8px 14px;
+      border-radius: 999px; font-weight: 800; cursor: pointer; user-select: none;
+    }
+    .toggle-pill.active { background: #e0f2fe; border-color: var(--primary); color: #0369a1; }
+
+    .quiz-layout { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    @media (min-width: 1024px) { .quiz-layout { grid-template-columns: 1.38fr 0.62fr; align-items: start; } }
+
+    .panel {
+      background: var(--card-bg); border-radius: var(--radius-lg);
+      padding: clamp(20px, 2.4vw, 32px); box-shadow: var(--shadow); border: 3px solid #e0f2fe;
+    }
+
+    .sub-selector { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .sub-selector select {
+      flex: 1; min-width: 200px; padding: 11px 14px; border-radius: 12px;
+      border: 2px solid #93c5fd; background: #f0f9ff; font-weight: 700; font-size: 1.05rem;
+    }
+
+    .item-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .item-title { font-size: clamp(1.35rem, 2.2vw, 2rem); font-weight: 900; color: #0369a1; }
+    .item-author { background: #f1f5f9; color: var(--text-muted); padding: 4px 12px; border-radius: 999px; font-weight: 700; }
+
+    /* 字格解鎖區（打字軟體式框框） */
+    .slots-board {
+      background: #fffbeb;
+      border: 3px solid #fde68a;
+      border-radius: var(--radius-md);
+      padding: clamp(16px, 2vw, 26px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      min-height: 130px;
+    }
+
+    .slot {
+      width: clamp(40px, 4.4vw, 58px);
+      height: clamp(46px, 5vw, 66px);
+      border-radius: 12px;
+      border: 2.5px dashed #cbd5e1;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.25rem, 2vw, 1.85rem);
+      font-weight: 900;
+      color: transparent;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .slot.punct {
+      width: auto;
+      min-width: 20px;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      cursor: default;
+      padding: 0 2px;
+    }
+
+    .slot.cursor {
+      border: 3px solid var(--cursor);
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .slot.cursor::after {
+      content: "▾";
+      position: absolute;
+      top: -18px;
+      font-size: 14px;
+      color: var(--cursor);
+    }
+
+    .slot.unlocked {
+      border: 2.5px solid #10b981;
+      background: #d1fae5;
+      color: #065f46;
+      animation: popIn 0.22s ease;
+    }
+
+    .slot.peek {
+      border: 2px solid #94a3b8;
+      background: #f8fafc;
+      color: rgba(15, 23, 42, 0.25);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); }
+      70% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+
+    .mic-zone {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 18px; background: #f0f9ff; border-radius: var(--radius-md); border: 2px solid #bae6fd;
+    }
+
+    .mic-btn {
+      width: clamp(86px, 8.5vw, 112px); height: clamp(86px, 8.5vw, 112px);
+      border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #fff; font-size: clamp(36px, 3.8vw, 48px); cursor: pointer;
+      box-shadow: 0 10px 22px rgba(2, 132, 199, 0.3);
+    }
+    .mic-btn.recording {
+      background: linear-gradient(135deg, #fb7185, #e11d48);
+      animation: pulse 1.3s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+      70% { box-shadow: 0 0 0 22px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+
+    .mic-status { font-weight: 800; color: #0369a1; text-align: center; }
+    .mic-status.recording { color: #e11d48; }
+
+    .manual-fallback { width: 100%; display: flex; gap: 10px; flex-wrap: wrap; }
+    .manual-fallback input {
+      flex: 1; min-width: 180px; padding: 11px 14px; border-radius: 12px;
+      border: 2px solid #cbd5e1; font-size: 1rem; font-family: inherit;
+    }
+
+    .raw-log {
+      margin-top: 12px; font-size: 0.92rem; color: #475569;
+      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 10px 14px;
+    }
+
+    .score-panel { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .ring-wrap { position: relative; width: 190px; height: 190px; }
+    .ring-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+    .ring-bg { fill: none; stroke: #e2e8f0; stroke-width: 14; }
+    .ring-progress { fill: none; stroke: var(--primary); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 0.45s ease, stroke 0.25s ease; }
+    .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-percent { font-size: 2.5rem; font-weight: 900; color: #0f172a; line-height: 1; }
+    .ring-label { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); margin-top: 4px; }
+
+    .result-banner { width: 100%; text-align: center; padding: 12px; border-radius: 14px; font-weight: 900; background: #f1f5f9; color: #475569; }
+    .result-banner.pass { background: var(--mint-light); color: #065f46; border: 2px solid #34d399; }
+
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand" onclick="goHome()">
+        <div class="brand-icon">🧩</div>
+        <div>
+          <div class="brand-title">挑戰一下：背誦測驗</div>
+          <div class="brand-sub">字格解鎖模式・免維護同音字典・達 90% 過關</div>
+        </div>
+      </div>
+      <div class="badge" id="passed-counter">🏆 已過關：0 / 5 項</div>
+    </div>
+  </header>
+
+  <main>
+    <section id="home-view">
+      <div class="hero">
+        <h1>唸對就翻開框框，唸錯保留原位！</h1>
+        <p>像打字練習一樣先準備好字格，語音只負責解鎖對應位置，擴充唐詩不用再改字典。</p>
+      </div>
+      <div class="category-grid" id="category-grid"></div>
+    </section>
+
+    <section id="quiz-view" class="hidden">
+      <div class="quiz-topbar">
+        <button class="btn btn-back" onclick="goHome()">⬅ 返回主選單</button>
+        <div class="toggle-group">
+          <div class="toggle-pill active" id="btn-fuzzy" onclick="toggleFuzzy()">
+            <span>🎯 游標容錯跳格：</span><strong id="fuzzy-status">開啟</strong>
+          </div>
+          <div class="toggle-pill" id="btn-peek" onclick="togglePeek()">
+            <span>👻 淡影提示：</span><strong id="peek-status">關閉</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="quiz-layout">
+        <div class="panel">
+          <div class="sub-selector hidden" id="sub-selector-wrap">
+            <select id="sub-selector" onchange="onSelectSubItem()"></select>
+            <button class="btn btn-back" onclick="prevSubItem()">◀ 上一題</button>
+            <button class="btn btn-back" onclick="nextSubItem()">下一題 ▶</button>
+          </div>
+
+          <div class="item-meta">
+            <h2 class="item-title" id="item-title">標題</h2>
+            <span class="item-author" id="item-author">作者</span>
+          </div>
+
+          <div class="slots-board" id="slots-board"></div>
+
+          <div class="action-row">
+            <button class="btn btn-sunny" onclick="speakDemo()">🔊 聽標準發音</button>
+            <button class="btn btn-back" onclick="resetCurrent()">🔄 重新上鎖</button>
+          </div>
+
+          <div class="mic-zone">
+            <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">🎙️</button>
+            <div class="mic-status" id="mic-status">點擊麥克風開始逐字解鎖（也可點任一框框移動游標）</div>
+            <div class="manual-fallback">
+              <input type="text" id="manual-input" placeholder="測試輸入（例如：床前明月光疑是地上霜）..." />
+              <button class="btn btn-primary" onclick="consumeManual()">逐字解鎖</button>
+            </div>
+          </div>
+
+          <div class="raw-log hidden" id="raw-log"></div>
+        </div>
+
+        <div class="panel score-panel">
+          <h3 style="font-size:1.3rem;font-weight:900;color:#0c4a6e;">答對符合率</h3>
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="ring-progress" id="ring-progress" cx="60" cy="60" r="52"
+                stroke-dasharray="326.72" stroke-dashoffset="326.72"></circle>
+            </svg>
+            <div class="ring-text">
+              <div class="ring-percent" id="score-percent">0%</div>
+              <div class="ring-label">過關門檻 90%</div>
+            </div>
+          </div>
+          <div class="result-banner" id="result-banner">尚未開始解鎖</div>
+          <div style="width:100%;background:#f8fafc;border-radius:14px;padding:14px;font-size:0.95rem;line-height:1.8;border:2px solid #e2e8f0;">
+            <div><strong>已解鎖格數：</strong><span id="stat-unlocked">0</span> / <span id="stat-total">0</span></div>
+            <div><strong>目前游標位置：</strong>第 <span id="stat-cursor">1</span> 格</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CATEGORIES = [
+      {
+        id: 'anthem', title: '中華民國國歌', icon: '🇹🇼', color: '#dbeafe', lang: 'zh-TW',
+        desc: '字格解鎖背誦，擴充任何文本都不需維護同音字表。',
+        items: [{ title: '中華民國國歌', author: '孫中山 訓詞', text: '三民主義，吾黨所宗，以建民國，以進大同。咨爾多士，為民前鋒，夙夜匪懈，主義是從。矢勤矢勇，必信必忠，一心一德，貫徹始終。' }]
+      },
+      {
+        id: 'flag', title: '中華民國國旗歌', icon: '🚩', color: '#fef3c7', lang: 'zh-TW',
+        desc: '逐字翻開國旗歌字格，唸到哪裡亮到哪裡。',
+        items: [{ title: '中華民國國旗歌', author: '戴傳賢 作詞', text: '山川壯麗，物產豐隆，炎黃世胄，東亞稱雄。毋自暴自棄，毋故步自封，光我民族，促進大同。創業維艱，緬懷諸先烈，守成不易，莫徒務近功。同心同德，貫徹始終，青天白日滿地紅。' }]
+      },
+      {
+        id: 'tang', title: '唐詩精選（可自由擴充）', icon: '📜', color: '#d1fae5', lang: 'zh-TW',
+        desc: '如靜夜思 20 字，逐一唸出即解鎖，加詩免改字典。',
+        items: [
+          { title: '靜夜思', author: '李白', text: '床前明月光，疑是地上霜。舉頭望明月，低頭思故鄉。' },
+          { title: '春曉', author: '孟浩然', text: '春眠不覺曉，處處聞啼鳥。夜來風雨聲，花落知多少。' },
+          { title: '登鸛雀樓', author: '王之渙', text: '白日依山盡，黃河入海流。欲窮千里目，更上一層樓。' },
+          { title: '江雪', author: '柳宗元', text: '千山鳥飛絕，萬徑人蹤滅。孤舟簑笠翁，獨釣寒江雪。' }
+        ]
+      },
+      {
+        id: 'english', title: '英文單字', icon: '🔤', color: '#fce7f3', lang: 'en-US',
+        desc: '單字解鎖測驗，唸出正確單字即翻開。',
+        items: [
+          { title: 'apple', author: '蘋果', text: 'apple' },
+          { title: 'school', author: '學校', text: 'school' },
+          { title: 'library', author: '圖書館', text: 'library' },
+          { title: 'challenge', author: '挑戰', text: 'challenge' }
+        ]
+      },
+      {
+        id: 'liyun', title: '禮運大同篇', icon: '🏛️', color: '#e0e7ff', lang: 'zh-TW',
+        desc: '長篇字格解鎖，支援點擊任一格手動對齊游標。',
+        items: [{ title: '禮運大同篇', author: '《禮記・禮運》', text: '大道之行也，天下為公。選賢與能，講信修睦。故人不獨親其親，不獨子其子，使老有所終，壯有所用，幼有所長，矜寡孤獨廢疾者，皆有所養。男有分，女有歸。貨惡其棄於地也，不必藏於己；力惡其不出於身也，不必為己。是故謀閉而不興，盜竊亂賊而不作，故外戶而不閉，是謂大同。' }]
+      }
+    ];
+
+    const STORAGE_KEY = 'recitation_slot_passed_v1';
+    let passedMap = {};
+    try { passedMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
+
+    let currentCat = null;
+    let currentIdx = 0;
+    let slots = []; // { char, isPunct, unlocked }
+    let cursor = 0;
+    let fuzzyJump = true;
+    let peekHint = false;
+    let isRecording = false;
+    let recognition = null;
+    let lastProcessedLen = 0;
+
+    function renderHome() {
+      const grid = document.getElementById('category-grid');
+      grid.innerHTML = '';
+      let passedCount = 0;
+      CATEGORIES.forEach(cat => {
+        const passed = !!passedMap[cat.id];
+        if (passed) passedCount++;
+        const card = document.createElement('div');
+        card.className = `cat-card ${passed ? 'passed' : ''}`;
+        card.onclick = () => openCategory(cat.id);
+        card.innerHTML = `
+          <div class="cat-top">
+            <div class="cat-icon" style="background:${cat.color}">${cat.icon}</div>
+            ${passed ? '<div class="cat-crown">👑 已過關</div>' : ''}
+          </div>
+          <div class="cat-title">${cat.title}</div>
+          <div class="cat-desc">${cat.desc}</div>
+          <div class="cat-footer"><span>${cat.items.length} 題</span><span>開始解鎖 ➜</span></div>
+        `;
+        grid.appendChild(card);
+      });
+      document.getElementById('passed-counter').textContent = `🏆 已過關：${passedCount} / ${CATEGORIES.length} 項`;
+    }
+
+    function openCategory(id) {
+      currentCat = CATEGORIES.find(c => c.id === id);
+      currentIdx = 0;
+      document.getElementById('home-view').classList.add('hidden');
+      document.getElementById('quiz-view').classList.remove('hidden');
+
+      const wrap = document.getElementById('sub-selector-wrap');
+      const sel = document.getElementById('sub-selector');
+      if (currentCat.items.length > 1) {
+        wrap.classList.remove('hidden');
+        sel.innerHTML = currentCat.items.map((it, i) => `<option value="${i}">${i + 1}. ${it.title}</option>`).join('');
+      } else {
+        wrap.classList.add('hidden');
+      }
+      loadItem();
+    }
+
+    function goHome() {
+      stopRecording();
+      speechSynthesis?.cancel();
+      document.getElementById('quiz-view').classList.add('hidden');
+      document.getElementById('home-view').classList.remove('hidden');
+      renderHome();
+    }
+
+    function onSelectSubItem() { currentIdx = Number(document.getElementById('sub-selector').value); loadItem(); }
+    function prevSubItem() { currentIdx = (currentIdx - 1 + currentCat.items.length) % currentCat.items.length; document.getElementById('sub-selector').value = currentIdx; loadItem(); }
+    function nextSubItem() { currentIdx = (currentIdx + 1) % currentCat.items.length; document.getElementById('sub-selector').value = currentIdx; loadItem(); }
+
+    function loadItem() {
+      stopRecording();
+      const item = currentCat.items[currentIdx];
+      document.getElementById('item-title').textContent = item.title;
+      document.getElementById('item-author').textContent = item.author;
+
+      if (currentCat.lang === 'en-US') {
+        slots = [{ char: item.text, isPunct: false, unlocked: false }];
+      } else {
+        slots = [...item.text].map(ch => ({
+          char: ch,
+          isPunct: !/[\u4e00-\u9fa5]/.test(ch),
+          unlocked: false
+        }));
+      }
+      resetCurrent();
+    }
+
+    function resetCurrent() {
+      slots.forEach(s => s.unlocked = false);
+      cursor = slots.findIndex(s => !s.isPunct);
+      if (cursor === -1) cursor = 0;
+      lastProcessedLen = 0;
+      document.getElementById('manual-input').value = '';
+      document.getElementById('raw-log').classList.add('hidden');
+      renderSlots();
+      updateScore();
+    }
+
+    function renderSlots() {
+      const board = document.getElementById('slots-board');
+      board.innerHTML = '';
+      slots.forEach((s, idx) => {
+        const el = document.createElement('div');
+        if (s.isPunct) {
+          el.className = 'slot punct';
+          el.textContent = s.char;
+        } else {
+          el.className = 'slot' +
+            (s.unlocked ? ' unlocked' : (peekHint ? ' peek' : '')) +
+            (idx === cursor && !s.unlocked ? ' cursor' : '');
+          el.textContent = (s.unlocked || peekHint) ? s.char : '';
+          el.onclick = () => { cursor = idx; renderSlots(); updateScore(); };
+        }
+        board.appendChild(el);
+      });
+    }
+
+    function toggleFuzzy() {
+      fuzzyJump = !fuzzyJump;
+      document.getElementById('btn-fuzzy').classList.toggle('active', fuzzyJump);
+      document.getElementById('fuzzy-status').textContent = fuzzyJump ? '開啟' : '關閉';
+    }
+
+    function togglePeek() {
+      peekHint = !peekHint;
+      document.getElementById('btn-peek').classList.toggle('active', peekHint);
+      document.getElementById('peek-status').textContent = peekHint ? '開啟' : '關閉';
+      renderSlots();
+    }
+
+    function speakDemo() {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(currentCat.items[currentIdx].text);
+      u.lang = currentCat.lang;
+      u.rate = currentCat.lang === 'en-US' ? 0.9 : 0.85;
+      speechSynthesis.speak(u);
+    }
+
+    function toggleRecording() { isRecording ? stopRecording() : startRecording(); }
+
+    function startRecording() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('請使用 Chrome 或 Edge，或用下方輸入框測試。'); return; }
+      lastProcessedLen = 0;
+      recognition = new SR();
+      recognition.lang = currentCat.lang;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        document.getElementById('mic-btn').classList.add('recording');
+        document.getElementById('mic-btn').textContent = '⏹';
+        document.getElementById('mic-status').textContent = '聆聽中… 請逐句唸出';
+        document.getElementById('mic-status').classList.add('recording');
+      };
+
+      recognition.onresult = (e) => {
+        let full = '';
+        for (let i = 0; i < e.results.length; i++) full += e.results[i][0].transcript;
+        const delta = full.slice(lastProcessedLen);
+        lastProcessedLen = full.length;
+        if (delta.trim()) {
+          unlockByText(delta);
+          const log = document.getElementById('raw-log');
+          log.textContent = `🎙️ 語音串流：「${full}」`;
+          log.classList.remove('hidden');
+        }
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        document.getElementById('mic-btn').classList.remove('recording');
+        document.getElementById('mic-btn').textContent = '🎙️';
+        document.getElementById('mic-status').classList.remove('recording');
+        document.getElementById('mic-status').textContent = '點擊麥克風繼續解鎖';
+      };
+
+      recognition.start();
+    }
+
+    function stopRecording() {
+      if (recognition && isRecording) { try { recognition.stop(); } catch (e) {} }
+      isRecording = false;
+      document.getElementById('mic-btn').classList.remove('recording');
+      document.getElementById('mic-btn').textContent = '🎙️';
+    }
+
+    function consumeManual() {
+      const val = document.getElementById('manual-input').value.trim();
+      if (!val) return;
+      unlockByText(val);
+    }
+
+    function unlockByText(spoken) {
+      if (currentCat.lang === 'en-US') {
+        const target = slots[0].char.toLowerCase();
+        if (spoken.toLowerCase().includes(target)) slots[0].unlocked = true;
+        renderSlots();
+        updateScore();
+        return;
+      }
+
+      const chars = [...spoken.replace(/[^\u4e00-\u9fa5]/g, '')];
+      const windowRadius = fuzzyJump ? 3 : 0;
+
+      for (const ch of chars) {
+        // 先找游標附近未解鎖字格（字形相同即解鎖；若沒中且開容錯，推進游標以利後續對齊）
+        let matched = -1;
+        for (let offset = 0; offset <= windowRadius; offset++) {
+          const forward = cursor + offset;
+          if (forward < slots.length && !slots[forward].isPunct && !slots[forward].unlocked && slots[forward].char === ch) {
+            matched = forward;
+            break;
+          }
+        }
+        if (matched !== -1) {
+          slots[matched].unlocked = true;
+          cursor = matched + 1;
+          while (cursor < slots.length && slots[cursor].isPunct) cursor++;
+        } else if (fuzzyJump && cursor < slots.length) {
+          // 游標容錯：若唸出的是下一格的字，允許跳 1 格解鎖
+          const next = cursor + 1;
+          if (next < slots.length && !slots[next].isPunct && !slots[next].unlocked && slots[next].char === ch) {
+            slots[next].unlocked = true;
+            cursor = next + 1;
+            while (cursor < slots.length && slots[cursor].isPunct) cursor++;
+          }
+        }
+      }
+
+      renderSlots();
+      updateScore();
+    }
+
+    function updateScore() {
+      const targets = slots.filter(s => !s.isPunct);
+      const unlocked = targets.filter(s => s.unlocked).length;
+      const total = targets.length;
+      const pct = total ? Math.round((unlocked / total) * 100) : 0;
+
+      document.getElementById('score-percent').textContent = `${pct}%`;
+      document.getElementById('stat-unlocked').textContent = unlocked;
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-cursor').textContent = Math.min(cursor + 1, slots.length);
+
+      const ring = document.getElementById('ring-progress');
+      const circ = 2 * Math.PI * 52;
+      ring.style.strokeDashoffset = circ - (pct / 100) * circ;
+      ring.style.stroke = pct >= 90 ? '#10b981' : (pct >= 60 ? '#f59e0b' : '#f43f5e');
+
+      const banner = document.getElementById('result-banner');
+      if (unlocked === 0) {
+        banner.className = 'result-banner';
+        banner.textContent = '尚未開始解鎖';
+      } else if (pct >= 90) {
+        banner.className = 'result-banner pass';
+        banner.textContent = '🎉 達 90% 過關！';
+        if (!passedMap[currentCat.id]) {
+          passedMap[currentCat.id] = true;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(passedMap)); } catch (e) {}
+          renderHome();
+        }
+        launchConfetti();
+      } else {
+        banner.className = 'result-banner';
+        banner.textContent = `已解鎖 ${pct}%（距離 90% 還差 ${90 - pct}%）`;
+      }
+    }
+
+    // 彩帶
+    const cCanvas = document.getElementById('confetti-canvas');
+    const cCtx = cCanvas.getContext('2d');
+    let parts = [], aid = null;
+    function launchConfetti() {
+      cCanvas.width = innerWidth; cCanvas.height = innerHeight;
+      const cols = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#a855f7'];
+      parts = Array.from({ length: 90 }, () => ({
+        x: Math.random() * cCanvas.width, y: -20 - Math.random() * 180,
+        r: 5 + Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)],
+        vx: -2 + Math.random() * 4, vy: 3 + Math.random() * 4, rot: Math.random() * 360
+      }));
+      if (aid) cancelAnimationFrame(aid);
+      stepConfetti();
+    }
+    function stepConfetti() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      let alive = false;
+      for (const p of parts) {
+        p.x += p.vx; p.y += p.vy; p.rot += 5;
+        if (p.y < cCanvas.height + 20) alive = true;
+        cCtx.save(); cCtx.translate(p.x, p.y); cCtx.rotate(p.rot * Math.PI / 180);
+        cCtx.fillStyle = p.c; cCtx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4); cCtx.restore();
+      }
+      if (alive) aid = requestAnimationFrame(stepConfetti);
+      else cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
